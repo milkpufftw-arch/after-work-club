@@ -7,21 +7,21 @@
 | 專案 | 今天不當超人｜After Work Club |
 | 用途 | 為台灣社工、助人工作者及一般上班族提供 2026 年 12 月的節慶倒數盲盒。 |
 | GitHub Repository | [milkpufftw-arch/after-work-club](https://github.com/milkpufftw-arch/after-work-club) |
-| 目前版本 | MVP `1.0.0` 已發布。七套主題卡面已發布。完整插畫的修正位於 `fix/full-card-illustration`。 |
+| 目前版本 | MVP `1.0.0` 已發布。完整插畫已發布。文案審訂與卡面快取修正位於 `feature/card-copy-revision`，待合併發布。 |
 | 最近更新 | 2026-11-28（台灣時間） |
 | MVP 基線 | [`feature/december-2026-mvp`](https://github.com/milkpufftw-arch/after-work-club/tree/feature/december-2026-mvp) 的 [`d8e0d24bb702feed664a399707278991ea126482`](https://github.com/milkpufftw-arch/after-work-club/commit/d8e0d24bb702feed664a399707278991ea126482)。 |
 | 預設分支 | `main` 已包含 MVP 與專案管理文件。[合併紀錄](https://github.com/milkpufftw-arch/after-work-club/pull/2) |
-| 最近重要成果 | 試玩、正式開箱及 PNG 已接上七套完整原始插畫。 |
-| 正式網站 | [GitHub Pages](https://milkpufftw-arch.github.io/after-work-club/) · [七套卡面發布紀錄](https://github.com/milkpufftw-arch/after-work-club/actions/runs/46104121232) |
+| 最近重要成果 | 按卡號更新 183 張及七則開箱固定文案，另 41 張照原文。發行分支也包含卡面快取修正。 |
+| 正式網站 | [GitHub Pages](https://milkpufftw-arch.github.io/after-work-club/) · [完整插畫發布紀錄](https://github.com/milkpufftw-arch/after-work-club/actions/runs/46104826484) |
 
 ## 架構與技術
 
 | 位置 | 用途 |
 | --- | --- |
-| `public/index.html`、`public/styles.css`、`public/app.js` | 純靜態網站與互動。以 HTML、CSS 和原生 JavaScript ES modules 實作。 |
-| `public/calendar.js`、`public/content.js` | 以台灣日期判斷解鎖、抽取內容及管理卡片資料。卡片以主題代碼與序位識別，維護文案時保留既有識別。 |
-| `public/card-design.js`、`public/card-type.js` | 七套開箱及 PNG 共用的卡面設定與繁體中文禁則換行。 |
-| `public/export.js`、`public/assets/` | Canvas PNG 匯出、分享文字及本機靜態素材。 |
+| `public/index.html`、`public/site.css`、`public/site.js` | 純靜態網站與互動。以 HTML、CSS 和原生 JavaScript ES modules 實作。 |
+| `public/advent-calendar.js`、`public/card-content.js` | 以台灣日期判斷解鎖、抽取內容及管理卡片資料。卡片以主題代碼與序位識別，維護文案時保留既有識別。 |
+| `public/theme-art.js`、`public/card-type.js` | 七套開箱及 PNG 共用的卡面設定與繁體中文禁則換行。 |
+| `public/card-export.js`、`public/assets/` | Canvas PNG 匯出、分享文字及本機靜態素材。 |
 | `tests/`、`playwright.config.js` | Node.js 單元測試、Playwright Chromium 桌面和手機尺寸測試、axe 無障礙自動檢查。 |
 | `.github/workflows/`、`vercel.json` | GitHub Actions 自動測試、GitHub Pages 手動部署流程與 Vercel 靜態部署設定。 |
 
@@ -34,7 +34,7 @@
 
 ## 進行中與待辦
 
-- 審閱完整插畫修正，合併後以 GitHub Pages 發布並在實機確認。
+- 審閱新版文案與卡面資源路徑修正，合併發布後在原本遇到問題的瀏覽器驗收試玩。
 - 新版發布後，在 iOS 和 Android 實體裝置驗收卡面、分享視窗及 PNG 存檔。
 
 ## 已知問題及限制
@@ -61,12 +61,12 @@ npm test
 npm run dev
 ```
 
-預設開發埠為 4173，網站根目錄為 `public/`。本階段重新執行 `npm test`，5 項單元測試及 22 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。本次也驗證七套主題插畫的完整顯示、PNG 以原圖比例繪製，以及 224 張卡在 320 像素寬度的文字排版。
+預設開發埠為 4173，網站根目錄為 `public/`。本階段重新執行 `npm test`，5 項單元測試及 24 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。本次核對全部 224 張卡的卡號、類型及文字，並驗證新開箱提示、節日訊息、320 像素排版及 PNG 匯出。
 
 Vercel 以 `vercel.json` 提供 `public/` 靜態輸出。GitHub Pages 在經審閱的版本進入預設分支、並選定 GitHub Actions 為來源後，可手動執行發布流程。操作細節見 [README](README.md)。
 
 ## 從新工作環境接手
 
-1. 從 GitHub 複製專案，核對遠端分支、最新提交及專案狀態。一般開發從 `main` 接續。若要驗證尚待合併的完整插畫修正，請切換至 `fix/full-card-illustration`。
+1. 從 GitHub 複製專案，核對遠端分支、最新提交及專案狀態。一般開發從 `main` 接續。若要驗證尚待合併的修訂文案與卡面快取修正，請切換至 `feature/card-copy-revision`。
 2. 依上方步驟安裝及執行測試，再依 [AGENTS.md](AGENTS.md) 開新任務分支。可用 [CHANGELOG.md](CHANGELOG.md) 追蹤各階段成果。
 3. 根據當次任務更新此頁，保留可驗證的遠端分支、版本與提交資訊。使用者確認的備份與復原步驟見 [AGENTS.md](AGENTS.md)。

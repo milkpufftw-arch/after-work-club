@@ -1,5 +1,5 @@
-import { themeFor } from './calendar.js';
-import { cardArt, cardDesigns } from './card-design.js?v=full-card';
+import { themeFor } from './advent-calendar.js';
+import { cardArt, cardDesigns } from './theme-art.js';
 import { wrapCardText } from './card-type.js';
 
 const serif = '"Noto Serif TC", "Noto Serif CJK TC", "Songti TC", "PMingLiU", serif';

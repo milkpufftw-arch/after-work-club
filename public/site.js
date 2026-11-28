@@ -1,10 +1,10 @@
 import {
   daysUntilStart, openCard, phaseFor, randomCard, statusFor, storedCard, taipeiDate, themeFor,
-} from './calendar.js';
-import { themes } from './content.js';
-import { cardArt, cardDesigns } from './card-design.js?v=full-card';
+} from './advent-calendar.js';
+import { themes } from './card-content.js';
+import { cardArt, cardDesigns } from './theme-art.js';
 import { renderCardText } from './card-type.js';
-import { downloadCard, shareText } from './export.js?v=full-card';
+import { downloadCard, shareText } from './card-export.js';
 
 const find = (id) => document.getElementById(id);
 const grid = find('calendar-days');
@@ -20,7 +20,13 @@ const trialTheme = find('trial-theme');
 const shareFallback = find('share-fallback');
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const ornaments = { 24: '✧', 25: '❅', 31: '✷' };
-const specialMessages = { eve: '✧ 平安夜，有盞小燈為你亮著。', christmas: '❅ 聖誕快樂，拆封時間到！', finale: '✷ 2026 年度通關，片尾煙火送給你。' };
+const openingTitle = '今天的下班小驚喜';
+const openingPrompt = '辛苦啦！來看看今天抽到什麼。';
+const specialMessages = {
+  eve: '✧ 平安夜快樂，今晚好好休息吧！',
+  christmas: '❅ 聖誕快樂！今天也有一份小禮物給你。',
+  finale: '✷ 恭喜你完成 2026 年度生存挑戰！',
+};
 const statusLabels = { today: '今日可開', available: '可補開', opened: '已拆封', locked: '未解鎖' };
 
 const sessionCards = new Map();
@@ -83,7 +89,7 @@ function render(date = taipeiDate()) {
   }[phase];
   find('hero-status').textContent = {
     before: `距第一格解鎖還有 ${daysUntilStart(date)} 天`,
-    active: '台灣時間，每日午夜解鎖',
+    active: opened ? '今天的快樂已領取，明天再來玩！' : '台灣時間，每日午夜解鎖',
     after: '活動已結束，31 格都可補開',
   }[phase];
 
@@ -158,15 +164,18 @@ function showBox(box, trigger, animate) {
   shareFallback.hidden = true;
   boxActions.hidden = true;
   trialControls.hidden = !box.trial;
-  find('box-extra').hidden = true;
+  const note = find('box-note');
+  const extra = find('box-extra');
+  note.hidden = true;
+  extra.hidden = true;
   boxEffect.replaceChildren();
   find('box-meta').textContent = box.trial
     ? `試玩模式 / ${theme.name}`
     : `12 月 ${box.day} 日 / ${theme.name}`;
+  renderCardText(boxTitle, openingTitle);
+  renderCardText(boxBody, openingPrompt);
   if (!dialog.open) {
     opener = trigger;
-    boxTitle.textContent = '拆開這份驚喜';
-    boxBody.textContent = '';
     dialog.showModal();
   }
 
@@ -175,7 +184,7 @@ function showBox(box, trigger, animate) {
     renderCardText(boxTitle, box.card.title);
     renderCardText(boxBody, box.card.body);
     find('box-meta').textContent += ` / ${box.card.label}`;
-    const extra = find('box-extra');
+    note.hidden = false;
     renderCardText(extra, specialMessages[theme.id] ?? '');
     extra.hidden = !extra.textContent;
     boxActions.hidden = false;
@@ -185,8 +194,6 @@ function showBox(box, trigger, animate) {
   };
 
   if (animate && !reducedMotion.matches) {
-    boxTitle.textContent = '拆開這份驚喜';
-    boxBody.textContent = '緞帶鬆開了，看看裡面有什麼。';
     dialog.classList.remove('unwrapping');
     void dialog.offsetWidth;
     dialog.classList.add('unwrapping');
