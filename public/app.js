@@ -2,6 +2,8 @@ import {
   daysUntilStart, openCard, phaseFor, randomCard, statusFor, storedCard, taipeiDate, themeFor,
 } from './calendar.js';
 import { themes } from './content.js';
+import { cardArt, cardDesigns } from './card-design.js';
+import { renderCardText } from './card-type.js';
 import { downloadCard, shareText } from './export.js';
 
 const find = (id) => document.getElementById(id);
@@ -146,6 +148,12 @@ function showBox(box, trigger, animate) {
   currentBox = box;
   const theme = themeFor(box.day);
   dialog.dataset.theme = theme.id;
+  const { ink, paper, trim, motif } = cardDesigns[theme.id];
+  dialog.style.setProperty('--card-ink', ink);
+  dialog.style.setProperty('--card-paper', paper);
+  dialog.style.setProperty('--card-trim', trim);
+  find('box-art').src = cardArt(theme.id);
+  find('box-motif').textContent = motif;
   boxMessage.textContent = '';
   shareFallback.hidden = true;
   boxActions.hidden = true;
@@ -164,11 +172,11 @@ function showBox(box, trigger, animate) {
 
   const reveal = () => {
     dialog.classList.remove('unwrapping');
-    boxTitle.textContent = box.card.title;
-    boxBody.textContent = box.card.body;
+    renderCardText(boxTitle, box.card.title);
+    renderCardText(boxBody, box.card.body);
     find('box-meta').textContent += ` / ${box.card.label}`;
     const extra = find('box-extra');
-    extra.textContent = specialMessages[theme.id] ?? '';
+    renderCardText(extra, specialMessages[theme.id] ?? '');
     extra.hidden = !extra.textContent;
     boxActions.hidden = false;
     boxMessage.textContent = `拆到「${box.card.title}」，${box.card.body}`;
