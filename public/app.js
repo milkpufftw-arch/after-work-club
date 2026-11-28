@@ -2,9 +2,9 @@ import {
   daysUntilStart, openCard, phaseFor, randomCard, statusFor, storedCard, taipeiDate, themeFor,
 } from './calendar.js';
 import { themes } from './content.js';
-import { cardArt, cardDesigns } from './card-design.js';
+import { cardArt, cardDesigns } from './card-design.js?v=full-card';
 import { renderCardText } from './card-type.js';
-import { downloadCard, shareText } from './export.js';
+import { downloadCard, shareText } from './export.js?v=full-card';
 
 const find = (id) => document.getElementById(id);
 const grid = find('calendar-days');
