@@ -34,7 +34,7 @@ npm test
 - `public/calendar.js` 管理台灣日期、解鎖、抽卡與儲存。站點不使用後端、API、帳號或雲端資料庫。
 - `public/assets/` 包含本機 WebP 節慶插畫與紙張紋理。主視覺為本專案製作的生成插畫。
 - **Vercel** 匯入專案並使用儲存庫內的 `vercel.json`。專案根目錄為儲存庫根目錄，無建置步驟，輸出 `public/`。連接完成後可為功能分支建立 Preview Deployment。
-- **GitHub Pages** 在 GitHub 的 Settings → Pages 將來源設為 GitHub Actions。工作流程進入預設分支後，從 Actions 手動執行 **Publish static site to GitHub Pages**。站點使用相對路徑，可部署於專案子路徑。功能分支在獲得確認之前維持獨立。
+- **GitHub Pages** 在 GitHub 的 Settings → Pages 將來源設為 GitHub Actions。將經審閱的版本合併至 `main` 後，從 Actions 開啟 **Publish static site to GitHub Pages**，點 **Run workflow** 並選 `main`。流程先封裝 `public/`，再由獨立工作等待 60 秒後部署。成功後，以工作流程顯示的網址為準。發布時若回報找不到 `github-pages` 上傳檔，從工作流程頁開啟一筆新的 **Run workflow**，避免同一筆執行重跑全部工作時出現同名上傳檔。
 
 ## 跨環境接續開發
 
