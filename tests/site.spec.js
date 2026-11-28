@@ -1,0 +1,172 @@
+import fs from 'node:fs/promises';
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect } from '@playwright/test';
+
+const date = (day) => new Date(`2026-12-${String(day).padStart(2, '0')}T04:00:00Z`);
+const dayButton = (page, day) => page.locator(`[data-day="${day}"]`);
+const shownCard = (page) => page.locator('#box-title');
+const actions = (page) => page.locator('#box-actions');
+
+async function visit(page, time) {
+  await page.clock.setFixedTime(time);
+  await page.goto('/');
+}
+
+async function closeBox(page) {
+  await page.getByRole('button', { name: '關閉盲盒' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+}
+
+test('prelaunch locks all dates and trial remains isolated', async ({ page }) => {
+  await visit(page, new Date('2026-11-30T15:59:00Z'));
+  await expect(page.locator('.day:disabled')).toHaveCount(31);
+  await expect(page.getByRole('status').first()).toHaveText(/還有 1 天/);
+  const button = page.getByRole('button', { name: '試拆一個盲盒' });
+  await button.click();
+  await expect(actions(page)).toBeVisible();
+  await page.getByLabel('試玩主題').selectOption('finale');
+  await expect(page.locator('#box-extra')).toContainText('2026 年度通關');
+  await page.getByRole('button', { name: '再試拆一次' }).click();
+  await expect(actions(page)).toBeVisible();
+  expect(await page.evaluate(() => localStorage.length)).toBe(0);
+  await closeBox(page);
+  await expect(button).toBeFocused();
+});
+
+test('Taipei midnight automatically unlocks the next box in an open tab', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-30T15:59:55Z') });
+  await page.goto('/');
+  await expect(dayButton(page, 1)).toBeDisabled();
+  await page.clock.fastForward(6000);
+  await expect(dayButton(page, 1)).toBeEnabled();
+  await expect(dayButton(page, 1)).toHaveAttribute('aria-current', 'date');
+  await expect(dayButton(page, 2)).toBeDisabled();
+});
+
+test('formal opening survives reload and past dates can be filled in', async ({ page }) => {
+  await visit(page, date(15));
+  await expect(page.locator('.day:not(:disabled)')).toHaveCount(15);
+  await expect(dayButton(page, 16)).toBeDisabled();
+  const today = page.getByRole('button', { name: '拆開今日盲盒' });
+  await today.click();
+  await expect(actions(page)).toBeVisible();
+  const first = await shownCard(page).innerText();
+  await page.reload();
+  await page.getByRole('button', { name: '查看今日卡片' }).click();
+  await expect(shownCard(page)).toHaveText(first);
+  await closeBox(page);
+  await dayButton(page, 3).click();
+  await expect(actions(page)).toBeVisible();
+  await expect(dayButton(page, 3)).toHaveAccessibleName(/已拆封/);
+  expect(await page.evaluate(() => localStorage.length)).toBe(2);
+});
+
+test('finished event retains all days and three special holiday effects', async ({ page }) => {
+  await visit(page, new Date('2027-01-01T01:00:00Z'));
+  await expect(page.locator('.day:not(:disabled)')).toHaveCount(31);
+  await expect(page.getByText('活動已結束，31 格都可補開')).toBeVisible();
+  for (const [day, theme, effect] of [[24, 'eve', 'sparkle'], [25, 'christmas', 'snowfall'], [31, 'finale', 'firework']]) {
+    await dayButton(page, day).click();
+    await expect(actions(page)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveAttribute('data-theme', theme);
+    await expect(page.locator('#box-extra')).toBeVisible();
+    await expect(page.locator('.particle').first()).toHaveCSS('animation-name', effect);
+    await closeBox(page);
+  }
+});
+
+test('PNG download has valid dimensions and native share receives the card', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: async (data) => { window.sharedCard = data; } });
+  });
+  await visit(page, date(25));
+  await dayButton(page, 25).click();
+  await expect(actions(page)).toBeVisible();
+  const pendingDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: '下載卡片圖片' }).click();
+  const download = await pendingDownload;
+  const png = await fs.readFile(await download.path());
+  expect(download.suggestedFilename()).toBe('after-work-club-2026-12-25.png');
+  expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1200]);
+  expect(png.length).toBeGreaterThan(45_000);
+  await page.getByRole('button', { name: '分享文字' }).click();
+  const title = await shownCard(page).innerText();
+  await expect.poll(() => page.evaluate(() => window.sharedCard?.text)).toContain(title);
+  const text = await page.evaluate(() => window.sharedCard.text);
+  expect(text).toMatch(/聖誕節限定/);
+  expect(text).toMatch(/2026 年 12 月 25 日/);
+});
+
+test('clipboard fallback and manual copy both expose the full share text', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(text) {
+          if (window.denyClipboard) throw new Error('Write denied');
+          window.clipboardText = text;
+        },
+      },
+    });
+  });
+  await visit(page, date(1));
+  await dayButton(page, 1).click();
+  await page.getByRole('button', { name: '分享文字' }).click();
+  await expect(page.getByText('分享文字已複製。')).toBeVisible();
+  const copied = await page.evaluate(() => window.clipboardText);
+  expect(copied).toContain(await shownCard(page).innerText());
+  await page.evaluate(() => { window.denyClipboard = true; });
+  await page.getByRole('button', { name: '分享文字' }).click();
+  const textArea = page.getByLabel('選取並複製分享文字');
+  await expect(textArea).toHaveValue(copied);
+  await expect(textArea).toBeFocused();
+});
+
+test('responsive layout, keyboard close, reduced motion and WCAG checks', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await visit(page, date(24));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth));
+  const accessibility = () => new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect((await accessibility()).violations).toEqual([]);
+  await page.getByRole('button', { name: '拆開今日盲盒' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(actions(page)).toBeVisible();
+  await expect(page.locator('.particle')).toHaveCount(0);
+  await expect(page.locator('#box-extra')).toBeVisible();
+  expect((await accessibility()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('button', { name: '查看今日卡片' })).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('concurrent same-date openings in two tabs retain the same first card', async ({ page, context }) => {
+  const other = await context.newPage();
+  await page.addInitScript(() => { Math.random = () => 0; });
+  await other.addInitScript(() => { Math.random = () => .99; });
+  await Promise.all([visit(page, date(12)), visit(other, date(12))]);
+  await Promise.all([dayButton(page, 12).click(), dayButton(other, 12).click()]);
+  await Promise.all([expect(actions(page)).toBeVisible(), expect(actions(other)).toBeVisible()]);
+  await expect(shownCard(other)).toHaveText(await shownCard(page).innerText());
+});
+
+test('site assets and share link work below a GitHub Pages-style path', async ({ page }) => {
+  await page.route('**/after-work-club/**', async (route) => {
+    const original = new URL(route.request().url());
+    original.pathname = original.pathname.replace('/after-work-club/', '/');
+    await route.fulfill({ response: await route.fetch({ url: original.href }) });
+  });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: async ({ text }) => { window.sharedText = text; } });
+  });
+  await page.clock.setFixedTime(date(2));
+  await page.goto('/after-work-club/');
+  expect(await page.locator('.hero-image').evaluate((image) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
+  await dayButton(page, 2).click();
+  await page.getByRole('button', { name: '分享文字' }).click();
+  await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
+});
