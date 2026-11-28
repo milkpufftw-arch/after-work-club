@@ -135,7 +135,8 @@ dialog::backdrop { background: #0a211bc9; }
 .box-motif::before, .box-motif::after { content: ""; inline-size: 21px; block-size: 1px; background: var(--card-trim); }
 #box-title { margin: 7px 0 9px; font: 850 clamp(1.32rem, 5vw, 1.85rem)/1.34 var(--serif); letter-spacing: .035em; }
 .box-body { margin: 0 auto; max-width: 26em; font-size: .95rem; line-height: 1.72; }
-.box-meta, #box-title, .box-body, .box-extra { line-break: strict; }
+.box-note { margin: 10px 0 0; font-size: .78rem; line-height: 1.55; }
+.box-meta, #box-title, .box-body, .box-note, .box-extra { line-break: strict; }
 .box-meta, #box-title { text-wrap: balance; }
 .box-body, .box-extra { text-wrap: pretty; }
 .box-extra { position: relative; margin: 0 0 13px; color: var(--card-ink); font: 700 .94rem/1.5 var(--serif); }

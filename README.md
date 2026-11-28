@@ -30,11 +30,25 @@ npm test
 
 ## 內容與部署
 
-- `public/content.js` 有七套主題，各有 32 張卡，合計 224 張。每行為 `標題|內文`，主題內依檔案開頭的類別順序排列。站點以主題代碼加行序識別本機存檔。更新已發布的內容時應維持既有主題代碼與卡片位置。
-- `public/calendar.js` 管理台灣日期、解鎖、抽卡與儲存。站點不使用後端、API、帳號或雲端資料庫。
+- `public/card-content.js` 有七套主題，各有 32 張卡，合計 224 張。每行為 `標題|內文`，主題內依檔案開頭的類別順序排列。站點以主題代碼加行序識別本機存檔。更新已發布的內容時應維持既有主題代碼與卡片位置。
+- `public/advent-calendar.js` 管理台灣日期、解鎖、抽卡與儲存。站點不使用後端、API、帳號或雲端資料庫。
 - `public/assets/` 包含本機 WebP 節慶插畫與紙張紋理。主視覺與 `assets/card-illustrations/` 的七套卡面為本專案製作的生成插畫。`public/theme-art.js` 管理卡面資源及配色，`public/card-type.js` 為頁面和 PNG 處理繁體中文禁則換行。
 - **Vercel** 匯入專案並使用儲存庫內的 `vercel.json`。專案根目錄為儲存庫根目錄，無建置步驟，輸出 `public/`。連接完成後可為功能分支建立 Preview Deployment。
 - **GitHub Pages** 在 GitHub 的 Settings → Pages 將來源設為 GitHub Actions。將經審閱的版本合併至 `main` 後，從 Actions 開啟 **Publish static site to GitHub Pages**，點 **Run workflow** 並選 `main`。流程先封裝 `public/`，再由獨立工作等待 60 秒後部署。成功後，以工作流程顯示的網址為準。發布時若回報找不到 `github-pages` 上傳檔，從工作流程頁開啟一筆新的 **Run workflow**，避免同一筆執行重跑全部工作時出現同名上傳檔。
+
+## 文案語氣參考
+
+職場幽默從日常細節和反差出發。生活提案留給使用者自己選擇。守護獸可以單純做一件可愛的事。平安夜也照顧喜歡安靜獨處的人，跨年則用帶有儀式感的語氣道別。
+
+| 類型 | 文案範例 |
+| --- | --- |
+| 職場幽默 | `survival-5` 十二月限定語助詞 |
+| 隱藏成就 | `office-11` 準時散會成就 |
+| 下班特權券 | `milestone-16` 年度回顧免交券 |
+| 快樂生活提案 | `survival-19` 重播一首老歌 |
+| 可愛守護獸 | `office-22` 迴紋針章魚 |
+| 下班神諭 | `finale-28` 新年第一個好運 |
+| 暖心小語 | `finale-32` 今天不當超人 |
 
 ## 跨環境接續開發
 

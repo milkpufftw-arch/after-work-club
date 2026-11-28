@@ -1,4 +1,4 @@
-import { themeFor } from './calendar.js';
+import { themeFor } from './advent-calendar.js';
 import { cardArt, cardDesigns } from './theme-art.js';
 import { wrapCardText } from './card-type.js';
 

@@ -1,4 +1,4 @@
-import { themes } from './content.js';
+import { themes } from './card-content.js';
 
 export const STORAGE_PREFIX = 'after-work-club/2026-12/';
 export const startDate = '2026-12-01';

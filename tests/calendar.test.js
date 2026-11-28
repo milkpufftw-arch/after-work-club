@@ -1,8 +1,8 @@
 import { wrapCardText } from '../public/card-type.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dateKey, daysUntilStart, openCard, phaseFor, randomCard, statusFor, taipeiDate, themeFor } from '../public/calendar.js';
-import { themes } from '../public/content.js';
+import { dateKey, daysUntilStart, openCard, phaseFor, randomCard, statusFor, taipeiDate, themeFor } from '../public/advent-calendar.js';
+import { themes } from '../public/card-content.js';
 
 function memoryStorage() {
   const values = new Map();

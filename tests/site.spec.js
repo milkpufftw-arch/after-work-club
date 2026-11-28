@@ -22,10 +22,14 @@ test('prelaunch locks all dates and trial remains isolated', async ({ page }) =>
   await expect(page.locator('.day:disabled')).toHaveCount(31);
   await expect(page.getByRole('status').first()).toHaveText(/還有 1 天/);
   const button = page.getByRole('button', { name: '試拆一個盲盒' });
-  await button.click();
+  const openingCopy = await button.evaluate((element) => {
+    element.click();
+    return ['#box-title', '#box-body'].map((selector) => document.querySelector(selector).textContent);
+  });
+  expect(openingCopy).toEqual(['今天的下班小驚喜', '辛苦啦！來看看今天抽到什麼。']);
   await expect(actions(page)).toBeVisible();
   await page.getByLabel('試玩主題').selectOption('finale');
-  await expect(page.locator('#box-extra')).toContainText('2026 年度通關');
+  await expect(page.locator('#box-extra')).toHaveText('✷ 恭喜你完成 2026 年度生存挑戰！');
   await page.getByRole('button', { name: '再試拆一次' }).click();
   await expect(actions(page)).toBeVisible();
   expect(await page.evaluate(() => localStorage.length)).toBe(0);
@@ -50,8 +54,10 @@ test('formal opening survives reload and past dates can be filled in', async ({ 
   const today = page.getByRole('button', { name: '拆開今日盲盒' });
   await today.click();
   await expect(actions(page)).toBeVisible();
+  await expect(page.locator('#box-note')).toHaveText('這是今天專屬於你的小禮物。');
   const first = await shownCard(page).innerText();
   await page.reload();
+  await expect(page.locator('#hero-status')).toHaveText('今天的快樂已領取，明天再來玩！');
   await page.getByRole('button', { name: '查看今日卡片' }).click();
   await expect(shownCard(page)).toHaveText(first);
   await closeBox(page);
@@ -65,11 +71,15 @@ test('finished event retains all days and three special holiday effects', async 
   await visit(page, new Date('2027-01-01T01:00:00Z'));
   await expect(page.locator('.day:not(:disabled)')).toHaveCount(31);
   await expect(page.getByText('活動已結束，31 格都可補開')).toBeVisible();
-  for (const [day, theme, effect] of [[24, 'eve', 'sparkle'], [25, 'christmas', 'snowfall'], [31, 'finale', 'firework']]) {
+  for (const [day, theme, effect, message] of [
+    [24, 'eve', 'sparkle', '✧ 平安夜快樂，今晚好好休息吧！'],
+    [25, 'christmas', 'snowfall', '❅ 聖誕快樂！今天也有一份小禮物給你。'],
+    [31, 'finale', 'firework', '✷ 恭喜你完成 2026 年度生存挑戰！'],
+  ]) {
     await dayButton(page, day).click();
     await expect(actions(page)).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveAttribute('data-theme', theme);
-    await expect(page.locator('#box-extra')).toBeVisible();
+    await expect(page.locator('#box-extra')).toHaveText(message);
     await expect(page.locator('.particle').first()).toHaveCSS('animation-name', effect);
     await closeBox(page);
   }
@@ -214,7 +224,7 @@ test('all card copy wraps at 320px without stranded punctuation', async ({ page 
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
   const result = await page.evaluate(async () => {
-    const { themes } = await import('/content.js');
+    const { themes } = await import('/card-content.js');
     const { renderCardText } = await import('/card-type.js');
     const title = document.querySelector('#box-title');
     const body = document.querySelector('#box-body');
@@ -255,7 +265,7 @@ test('all card copy wraps at 320px without stranded punctuation', async ({ page 
 });
 
 test('trial bypasses old cached script, stylesheet, and card image paths', async ({ page }) => {
-  const oldFiles = new Set(['/app.js', '/styles.css', '/export.js', '/card-design.js']);
+  const oldFiles = new Set(['/app.js', '/styles.css', '/export.js', '/card-design.js', '/calendar.js', '/content.js']);
   const obsoleteRequests = [];
   await page.route((url) => oldFiles.has(url.pathname) || url.pathname.startsWith('/assets/cards/'), async (route) => {
     const { pathname } = new URL(route.request().url());
