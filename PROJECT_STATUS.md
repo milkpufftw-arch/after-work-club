@@ -10,8 +10,8 @@
 | 目前版本 | MVP，`package.json` 版本為 `1.0.0`，尚待正式發布。 |
 | 最近更新 | 2026-11-28（台灣時間） |
 | MVP 基線 | [`feature/december-2026-mvp`](https://github.com/milkpufftw-arch/after-work-club/tree/feature/december-2026-mvp) 的 [`d8e0d24bb702feed664a399707278991ea126482`](https://github.com/milkpufftw-arch/after-work-club/commit/d8e0d24bb702feed664a399707278991ea126482)。 |
-| 預設分支 | 本次盤點時，遠端 `main` 位於初始提交 `901a918385bb7cc1e3780575b8c9ec369fc89d21`。 |
-| 最近重要成果 | 完整 MVP 已保存於功能分支。本階段在 `docs/project-governance` 建立開發、保存、安全與交接規範。 |
+| 預設分支 | `main` 已包含 MVP 與專案管理文件。[合併紀錄](https://github.com/milkpufftw-arch/after-work-club/pull/2) |
+| 最近重要成果 | 在 `fix/github-pages-artifact` 調整 GitHub Pages 發布流程，分開封裝與部署，並為上傳檔索引同步保留時間。 |
 
 ## 架構與技術
 
@@ -32,17 +32,15 @@
 
 ## 進行中與待辦
 
-- 應用功能目前沒有進行中的開發項目。專案管理文件待審閱。
-- 從遠端審閱管理文件與完整 MVP，待專案擁有者確認合併與發布。
+- 審閱 GitHub Pages 修正，合併後在 `main` 手動啟動一筆新的發布流程並確認公開網址。
 - 取得公開預覽後，在 iOS 和 Android 實體裝置驗收原生分享視窗，並驗收 PNG 存檔。
-- 下一階段建議先完成審閱，再選定 Vercel 或 GitHub Pages 驗收公開預覽與正式部署。
 
 ## 已知問題及限制
 
 - 日期依裝置時鐘換算為台灣時間。調整裝置時鐘會影響解鎖。
 - 正式抽取結果存在同一裝置與瀏覽器的 `localStorage`。若瀏覽器拒絕保存，只能在目前頁面暫存。
 - 自動測試以 Chromium 驗證主要行為與模擬原生分享呼叫，裝置實際顯示的系統分享視窗仍待驗收。
-- 本次盤點時正式站點與公開預覽網址皆尚未確認。
+- 首次 GitHub Pages 發布與後續執行的摘要均有 `github-pages` 上傳檔，但部署步驟回報找不到。現象與 GitHub 官方專案記錄的上傳檔索引延遲一致。修正後的正式部署待合併實測。[失敗紀錄](https://github.com/milkpufftw-arch/after-work-club/actions/runs/46102134311/job/140846718211) · [上游問題](https://github.com/actions/deploy-pages/issues/451)
 
 ## 外部服務與環境變數
 
@@ -61,12 +59,12 @@ npm test
 npm run dev
 ```
 
-預設開發埠為 4173，網站根目錄為 `public/`。本階段重新執行 `npm test`，4 項單元測試及 18 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。管理文件的相對路徑與敏感檔案排除規則也已查核。
+預設開發埠為 4173，網站根目錄為 `public/`。本階段重新執行 `npm test`，4 項單元測試及 18 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。本次也用 `actionlint` 檢查 Pages 工作流程，並在本機驗證封裝根目錄包含 `index.html` 及網站資源。
 
 Vercel 以 `vercel.json` 提供 `public/` 靜態輸出。GitHub Pages 在經審閱的版本進入預設分支、並選定 GitHub Actions 為來源後，可手動執行發布流程。操作細節見 [README](README.md)。
 
 ## 從新工作環境接手
 
-1. 從 GitHub 複製專案，核對遠端分支、最新提交及專案狀態。如果 `main` 尚未包含 MVP，請從 `feature/december-2026-mvp` 接續。管理文件進入功能分支前可在 [`docs/project-governance`](https://github.com/milkpufftw-arch/after-work-club/tree/docs/project-governance) 閱讀。
+1. 從 GitHub 複製專案，核對遠端分支、最新提交及專案狀態。一般開發從 `main` 接續。若要驗證尚待合併的發布修正，請切換至 `fix/github-pages-artifact`。
 2. 依上方步驟安裝及執行測試，再依 [AGENTS.md](AGENTS.md) 開新任務分支。可用 [CHANGELOG.md](CHANGELOG.md) 追蹤各階段成果。
 3. 根據當次任務更新此頁，保留可驗證的遠端分支、版本與提交資訊。使用者確認的備份與復原步驟見 [AGENTS.md](AGENTS.md)。
