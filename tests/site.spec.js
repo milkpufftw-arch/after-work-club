@@ -127,6 +127,39 @@ test('PNG download has valid dimensions and native share receives the card', asy
   expect(text).toMatch(/2026 年 12 月 25 日/);
 });
 
+test('trial squirrel artwork and shared card omit the trial label', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => .69;
+    window.pngText = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      window.pngText.push(text);
+      return fillText.call(this, text, ...args);
+    };
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: async ({ text }) => { window.sharedTrial = text; } });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await visit(page, date(1));
+  await page.getByRole('button', { name: '試玩盲盒' }).click();
+  await page.getByLabel('試玩主題').selectOption('finale');
+  await expect(shownCard(page)).toHaveText('倒數松鼠');
+  await expect(page.locator('#box-meta')).toHaveText('年度通關限定 / 可愛守護獸');
+  await expect(page.locator('#box-art')).toHaveAttribute('src', /finale-countdown-squirrel\.webp$/);
+
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: '下載卡片圖片' }).click();
+  expect((await pending).suggestedFilename()).toBe('after-work-club-trial.png');
+  const text = await page.evaluate(() => window.pngText);
+  expect(text).toContain('年度通關限定  /  可愛守護獸');
+  expect(text.join(' ')).not.toContain('試玩模式');
+
+  await page.getByRole('button', { name: '分享文字' }).click();
+  const shared = await page.evaluate(() => window.sharedTrial);
+  expect(shared).toContain('倒數松鼠');
+  expect(shared).not.toContain('試玩模式');
+});
+
 test('clipboard fallback and manual copy both expose the full share text', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: undefined });
@@ -199,7 +232,7 @@ test('site assets and share link work below a GitHub Pages-style path', async ({
   await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
 });
 
-test('each trial theme reveals five full-width square illustrations before repeating', async ({ page }) => {
+test('each trial theme reveals six full-width square illustrations before repeating', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
@@ -209,7 +242,7 @@ test('each trial theme reveals five full-width square illustrations before repea
   for (const theme of ['survival', 'office', 'dispatch', 'eve', 'christmas', 'milestone', 'finale']) {
     if (theme !== 'survival') await page.getByLabel('試玩主題').selectOption(theme);
     const seen = [];
-    for (let pull = 0; pull < 5; pull++) {
+    for (let pull = 0; pull < 6; pull++) {
       if (pull) await reroll.click();
       const art = await image.evaluate(async (element) => {
         await element.decode();
@@ -223,7 +256,7 @@ test('each trial theme reveals five full-width square illustrations before repea
           fit: getComputedStyle(element).objectFit,
         };
       });
-      expect(art.path).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)?\\.webp$`));
+      expect(art.path).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)*\\.webp$`));
       expect(art.naturalWidth).toBeGreaterThan(400);
       expect(art.naturalWidth).toBe(art.naturalHeight);
       expect(art.difference).toBeLessThan(1);
@@ -231,7 +264,7 @@ test('each trial theme reveals five full-width square illustrations before repea
       expect(art.fit).toBe('contain');
       seen.push(art.path);
     }
-    expect(new Set(seen).size).toBe(5);
+    expect(new Set(seen).size).toBe(6);
     await reroll.click();
     expect(await image.getAttribute('src')).not.toContain(seen.at(-1));
     colors.add(await page.locator('.box-card').evaluate((element) => getComputedStyle(element).backgroundColor));
@@ -323,8 +356,8 @@ test('trial bypasses old cached script, stylesheet, and card image paths', async
       return new URL(art.currentSrc).pathname;
     }));
   }
-  expect(pictures[0]).toMatch(/\/card-illustrations\/milestone(?:-[a-z]+)?\.webp$/);
-  expect(pictures[1]).toMatch(/\/card-illustrations\/office(?:-[a-z]+)?\.webp$/);
+  expect(pictures[0]).toMatch(/\/card-illustrations\/milestone(?:-[a-z]+)*\.webp$/);
+  expect(pictures[1]).toMatch(/\/card-illustrations\/office(?:-[a-z]+)*\.webp$/);
   await expect(page.locator('.box-art')).toHaveCSS('background-image', 'none');
   expect(obsoleteRequests).toEqual([]);
 });
@@ -353,7 +386,7 @@ test('a cached page still opens trial cards and its old illustration URLs load',
       await legacy.decode();
       return { source: art.currentSrc, original: [legacy.naturalWidth, legacy.naturalHeight] };
     }, theme);
-    expect(artwork.source).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)?\\.webp$`));
+    expect(artwork.source).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)*\\.webp$`));
     expect(artwork.original[0]).toBeGreaterThan(400);
     expect(artwork.original[0]).toBe(artwork.original[1]);
   }

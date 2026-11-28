@@ -1,3 +1,5 @@
+import { drawTrialCard } from './artwork-cycle.js';
+
 export const cardDesigns = {
   survival: { ink: '#24483b', paper: '#f8f1db', trim: '#ab8a52', motif: '✧' },
   office: { ink: '#682e3b', paper: '#f5e5df', trim: '#b57878', motif: '✥' },
@@ -49,12 +51,6 @@ export function cardArt(themeId, cardType) {
 }
 
 export function trialDraw(theme, history = [], random = Math.random) {
-  const { id, cards } = theme;
-  const unseen = cards.filter((card) => !history.includes(cardArt(id, card.type)));
-  const last = history.at(-1);
-  const afterReset = unseen.length ? history : [];
-  const eligible = unseen.length ? unseen : cards.filter((card) => cardArt(id, card.type) !== last);
-  const pool = eligible.length ? eligible : cards;
-  const card = pool[Math.floor(random() * pool.length)];
-  return { card, history: [...afterReset, cardArt(id, card.type)] };
+  const artworkFor = (card) => cardArt(theme.id, card.type);
+  return drawTrialCard(theme.cards, artworkFor, history, random);
 }

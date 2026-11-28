@@ -2,7 +2,7 @@ import {
   daysUntilStart, openCard, phaseFor, statusFor, storedCard, taipeiDate, themeFor,
 } from './advent-calendar.js';
 import { themes } from './card-content.js';
-import { cardArt, cardDesigns, trialDraw } from './theme-art-v2.js';
+import { cardArt, cardDesigns, trialDraw } from './theme-art-v3.js';
 import { renderCardText } from './card-type.js';
 import { downloadCard, shareText } from './card-export-v3.js';
 
@@ -161,7 +161,7 @@ function showBox(box, trigger, animate) {
   dialog.style.setProperty('--card-ink', ink);
   dialog.style.setProperty('--card-paper', paper);
   dialog.style.setProperty('--card-trim', trim);
-  find('box-art').src = cardArt(theme.id, box.card.type);
+  find('box-art').src = cardArt(theme.id, box.card.type, box.card.id);
   find('box-motif').textContent = motif;
   boxMessage.textContent = '';
   shareFallback.hidden = true;
@@ -173,7 +173,7 @@ function showBox(box, trigger, animate) {
   extra.hidden = true;
   boxEffect.replaceChildren();
   find('box-meta').textContent = box.trial
-    ? `試玩模式 / ${theme.name}`
+    ? theme.name
     : `12 月 ${box.day} 日 / ${theme.name}`;
   renderCardText(boxTitle, openingTitle);
   renderCardText(boxBody, openingPrompt);

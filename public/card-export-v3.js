@@ -1,5 +1,5 @@
 import { themeFor } from './advent-calendar.js';
-import { cardArt, cardDesigns } from './theme-art-v2.js';
+import { cardArt, cardDesigns } from './theme-art-v3.js';
 import { wrapCardText } from './card-type.js';
 
 const serif = '"Noto Serif TC", "Noto Serif CJK TC", "Songti TC", "PMingLiU", serif';
@@ -11,14 +11,14 @@ const artworkSize = cardWidth - artworkInset * 2;
 const artworkBottom = artworkInset + artworkSize;
 
 function boxLabel({ day, trial }) {
-  return trial ? '試玩模式' : `2026 年 12 月 ${day} 日`;
+  return trial ? '' : `2026 年 12 月 ${day} 日`;
 }
 
 export function shareText(box) {
   const { card, day } = box;
   const page = new URL('.', window.location.href);
   return [
-    `今天不當超人｜${boxLabel(box)}`,
+    ['今天不當超人', boxLabel(box)].filter(Boolean).join('｜'),
     `${themeFor(day).name} · ${card.label}`,
     `「${card.title}」`,
     card.body,
@@ -49,7 +49,8 @@ function paintCard(context, image, box, theme) {
   context.textAlign = 'center';
   context.textBaseline = 'middle';
   context.font = `700 26px ${sans}`;
-  context.fillText(`${boxLabel(box)}  /  ${theme.name}  /  ${card.label}`, 540, artworkBottom + 47, 820);
+  const caption = [boxLabel(box), theme.name, card.label].filter(Boolean).join('  /  ');
+  context.fillText(caption, 540, artworkBottom + 47, 820);
 
   context.font = `32px ${serif}`;
   const ornamentY = artworkBottom + 90;
@@ -81,7 +82,7 @@ function paintCard(context, image, box, theme) {
 export async function downloadCard(box) {
   const theme = themeFor(box.day);
   const image = new Image();
-  image.src = cardArt(theme.id, box.card.type);
+  image.src = cardArt(theme.id, box.card.type, box.card.id);
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = cardWidth;
