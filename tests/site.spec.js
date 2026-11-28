@@ -112,14 +112,13 @@ test('PNG download has valid dimensions and native share receives the card', asy
   const png = await fs.readFile(await download.path());
   expect(download.suggestedFilename()).toBe('after-work-club-2026-12-25.png');
   expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1200]);
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1600]);
   expect(png.length).toBeGreaterThan(45_000);
   const { source, url, bounds } = await page.evaluate(() => window.cardArtDraw);
   expect(url).toContain('/assets/card-illustrations/christmas-achievement.webp');
   await expect(page.locator('#box-art')).toHaveAttribute('src', url);
   expect(source[0]).toBe(source[1]);
-  expect(bounds).toHaveLength(4);
-  expect(bounds[2]).toBe(bounds[3]);
+  expect(bounds).toEqual([68, 68, 944, 944]);
   await page.getByRole('button', { name: '分享文字' }).click();
   const title = await shownCard(page).innerText();
   await expect.poll(() => page.evaluate(() => window.sharedCard?.text)).toContain(title);
@@ -200,7 +199,7 @@ test('site assets and share link work below a GitHub Pages-style path', async ({
   await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
 });
 
-test('each trial theme reveals five distinct full square illustrations before repeating', async ({ page }) => {
+test('each trial theme reveals five full-width square illustrations before repeating', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
@@ -220,6 +219,7 @@ test('each trial theme reveals five distinct full square illustrations before re
           naturalWidth: element.naturalWidth,
           naturalHeight: element.naturalHeight,
           difference: Math.abs(width - height),
+          horizontalSpace: Math.abs(element.parentElement.getBoundingClientRect().width - width),
           fit: getComputedStyle(element).objectFit,
         };
       });
@@ -227,6 +227,7 @@ test('each trial theme reveals five distinct full square illustrations before re
       expect(art.naturalWidth).toBeGreaterThan(400);
       expect(art.naturalWidth).toBe(art.naturalHeight);
       expect(art.difference).toBeLessThan(1);
+      expect(art.horizontalSpace).toBeLessThan(1);
       expect(art.fit).toBe('contain');
       seen.push(art.path);
     }
@@ -239,7 +240,7 @@ test('each trial theme reveals five distinct full square illustrations before re
 });
 
 test('all card copy wraps at 320px without stranded punctuation', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 780 });
+  await page.setViewportSize({ width: 320, height: 625 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
@@ -282,12 +283,20 @@ test('all card copy wraps at 320px without stranded punctuation', async ({ page 
     return failures;
   });
   expect(result).toEqual([]);
+  const artGap = await page.locator('#box-art').evaluate((image) => {
+    return image.parentElement.clientWidth - image.clientWidth;
+  });
+  expect(artGap).toBe(0);
+  const download = page.getByRole('button', { name: '下載卡片圖片' });
+  await download.scrollIntoViewIfNeeded();
+  await expect(download).toBeInViewport();
 });
 
 test('trial bypasses old cached script, stylesheet, and card image paths', async ({ page }) => {
   const oldFiles = new Set([
     '/app.js', '/styles.css', '/export.js', '/card-design.js', '/calendar.js', '/content.js',
     '/site.js', '/site.css', '/theme-art.js', '/card-export.js',
+    '/site-v2.js', '/site-v2.css', '/card-export-v2.js',
   ]);
   const obsoleteRequests = [];
   await page.route((url) => oldFiles.has(url.pathname) || url.pathname.startsWith('/assets/cards/'), async (route) => {
@@ -324,8 +333,8 @@ test('a cached page still opens trial cards and its old illustration URLs load',
   await page.route('http://127.0.0.1:*/', async (route) => {
     const latest = await route.fetch();
     const cachedHtml = (await latest.text())
-      .replace('href="./site-v2.css"', 'href="./styles.css?v=full-card"')
-      .replace('src="./site-v2.js"', 'src="./app.js?v=full-card"')
+      .replace('href="./site-v3.css"', 'href="./styles.css?v=full-card"')
+      .replace('src="./site-v3.js"', 'src="./app.js?v=full-card"')
       .replace(/<p id="box-note"[^>]*>.*?<\/p>/, '');
     await route.fulfill({ response: latest, body: cachedHtml });
   });
