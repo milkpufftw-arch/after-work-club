@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#193D32">
+  <meta name="description" content="2026 年 12 月限定的節慶倒數盲盒。下班之後，每天拆一點小驚喜。">
+  <title>今天不當超人｜After Work Club</title>
+  <link rel="icon" href="./assets/favicon.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#calendar">跳到倒數日曆</a>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./" aria-label="今天不當超人，回到首頁">
+        <span class="brand-mark" aria-hidden="true">✷</span>
+        <span><strong>今天不當超人</strong><small lang="en">AFTER WORK CLUB</small></span>
+      </a>
+      <nav aria-label="主要導覽">
+        <a href="#calendar">倒數日曆</a>
+        <a class="nav-how" href="#how">玩法說明</a>
+        <button type="button" class="trial-button" data-trial><span aria-hidden="true">✦</span> 試玩盲盒</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <img class="hero-image" src="./assets/winter-fox.webp" alt="" width="1250" height="833" fetchpriority="high">
+        <div class="hero-copy">
+          <p class="overline hero-overline" lang="en"><span aria-hidden="true">✦</span> DECEMBER 2026 <span class="hero-edition">/</span> HOLIDAY EDITION</p>
+          <h1 id="hero-title">今天不當超人<span class="title-period" aria-hidden="true">。</span></h1>
+          <p class="hero-subtitle">聖誕 <span aria-hidden="true">×</span> 跨年倒數盲盒</p>
+          <p class="hero-description">下班了，今天先到這裡。<br>十二月的每一天，給自己拆一點小驚喜。</p>
+          <div class="hero-action">
+            <button type="button" class="primary-button" id="hero-button"><span class="gift-icon" aria-hidden="true"></span><span id="hero-button-label">試拆一個盲盒</span><span class="arrow" aria-hidden="true">↗</span></button>
+            <p id="hero-status" class="hero-status" role="status"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calendar" class="wrap calendar-section" aria-labelledby="calendar-title">
+      <div class="section-heading">
+        <div>
+          <p class="overline section-overline" lang="en"><span aria-hidden="true">✦</span> THE ADVENT CALENDAR</p>
+          <h2 id="calendar-title">十二月倒數日曆</h2>
+          <p class="calendar-description" id="calendar-description">每天一格小驚喜，錯過的日子也能回來補開。</p>
+        </div>
+        <div class="calendar-meta">
+          <p class="date-stamp"><span aria-hidden="true">❋</span> <time datetime="2026-12-01">12.01</time> — <time datetime="2026-12-31">12.31</time> <span class="stamp-divider">/</span> 2026</p>
+          <ul class="legend" aria-label="日曆狀態">
+            <li><span class="legend-dot today-dot" aria-hidden="true"></span> 可開啟</li>
+            <li><span class="legend-dot opened-dot" aria-hidden="true"></span> 已拆封</li>
+            <li><span class="legend-dot locked-dot" aria-hidden="true"></span> 未解鎖</li>
+          </ul>
+        </div>
+      </div>
+      <ol id="calendar-days" class="calendar-grid" aria-label="2026 年 12 月盲盒"></ol>
+      <noscript><p>請開啟 JavaScript，即可查看日曆並拆盲盒。</p></noscript>
+      <p id="storage-warning" class="storage-warning" role="status" hidden>瀏覽器目前無法保存拆封紀錄。關閉或重新整理頁面後，本次紀錄可能會消失。</p>
+    </section>
+
+    <section class="wrap how-section" id="how" aria-labelledby="how-title">
+      <div>
+        <p class="overline section-overline" lang="en"><span aria-hidden="true">✦</span> GOOD TO KNOW</p>
+        <h2 id="how-title">盲盒怎麼玩？</h2>
+      </div>
+      <div class="how-details">
+        <details><summary>什麼時候能開盒？</summary><p>2026 年 12 月，每天台灣時間凌晨 00:00 解鎖一格。錯過的日期可以補開，活動結束後也能拆封或回顧。</p></details>
+        <details><summary>拆過的卡片會留在哪裡？</summary><p>同一個瀏覽器和裝置會記住每天抽到的卡片。想帶走哪張，就存成圖片或分享文字。清除網站資料後，拆封紀錄也會一起清除。</p></details>
+        <details><summary>試玩會算進正式紀錄嗎？</summary><p>試玩可以多抽幾次，正式日曆會保留你在各個日期抽到的第一張。</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span><span class="footer-star" aria-hidden="true">✷</span> 今天不當超人 <span class="footer-divider">/</span> <span lang="en">AFTER WORK CLUB</span></span>
+      <span>2026 年 12 月限定</span>
+    </div>
+  </footer>
+
+  <dialog id="box-dialog" aria-labelledby="box-title" aria-describedby="box-body">
+    <div class="dialog-inner">
+      <form method="dialog" class="close-form"><button type="submit" class="close-button" aria-label="關閉盲盒" autofocus>×</button></form>
+      <div id="box-effect" aria-hidden="true"></div>
+      <p class="overline box-meta" id="box-meta"></p>
+      <h2 id="box-title"></h2>
+      <p id="box-body" class="box-body"></p>
+      <div id="box-art" class="box-art" aria-hidden="true"><span class="parcel"></span></div>
+      <p id="box-extra" class="box-extra" hidden></p>
+      <div id="trial-controls" class="trial-controls" hidden>
+        <label for="trial-theme">試玩主題</label>
+        <select id="trial-theme"></select>
+        <button type="button" id="trial-again" class="outline-button">再試拆一次</button>
+      </div>
+      <div id="box-actions" class="box-actions" hidden>
+        <button type="button" id="download-card" class="solid-button">下載卡片圖片</button>
+        <button type="button" id="share-card" class="outline-button">分享文字</button>
+      </div>
+      <div id="share-fallback" hidden>
+        <label for="share-text">選取並複製分享文字</label>
+        <textarea id="share-text" rows="4" readonly></textarea>
+      </div>
+      <p id="box-message" class="box-message" role="status"></p>
+    </div>
+  </dialog>
+</body>
+</html>

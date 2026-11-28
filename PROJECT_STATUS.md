@@ -1,0 +1,72 @@
+# 專案進度與交接
+
+## 專案資訊
+
+| 項目 | 現況 |
+| --- | --- |
+| 專案 | 今天不當超人｜After Work Club |
+| 用途 | 為台灣社工、助人工作者及一般上班族提供 2026 年 12 月的節慶倒數盲盒。 |
+| GitHub Repository | [milkpufftw-arch/after-work-club](https://github.com/milkpufftw-arch/after-work-club) |
+| 目前版本 | MVP，`package.json` 版本為 `1.0.0`，尚待正式發布。 |
+| 最近更新 | 2026-11-28（台灣時間） |
+| MVP 基線 | [`feature/december-2026-mvp`](https://github.com/milkpufftw-arch/after-work-club/tree/feature/december-2026-mvp) 的 [`d8e0d24bb702feed664a399707278991ea126482`](https://github.com/milkpufftw-arch/after-work-club/commit/d8e0d24bb702feed664a399707278991ea126482)。 |
+| 預設分支 | 本次盤點時，遠端 `main` 位於初始提交 `901a918385bb7cc1e3780575b8c9ec369fc89d21`。 |
+| 最近重要成果 | 完整 MVP 已保存於功能分支。本階段在 `docs/project-governance` 建立開發、保存、安全與交接規範。 |
+
+## 架構與技術
+
+| 位置 | 用途 |
+| --- | --- |
+| `public/index.html`、`public/styles.css`、`public/app.js` | 純靜態網站與互動。以 HTML、CSS 和原生 JavaScript ES modules 實作。 |
+| `public/calendar.js`、`public/content.js` | 以台灣日期判斷解鎖、抽取內容及管理卡片資料。卡片以主題代碼與序位識別，維護文案時保留既有識別。 |
+| `public/export.js`、`public/assets/` | Canvas PNG 匯出、分享文字及本機靜態素材。 |
+| `tests/`、`playwright.config.js` | Node.js 單元測試、Playwright Chromium 桌面和手機尺寸測試、axe 無障礙自動檢查。 |
+| `.github/workflows/`、`vercel.json` | GitHub Actions 自動測試、GitHub Pages 手動部署流程與 Vercel 靜態部署設定。 |
+
+## 已完成功能
+
+- 活動前倒數、台灣時區每日解鎖、活動期間正式抽取及活動後補開。
+- 七個主題及 224 張繁體中文卡片。每個主題依原比例取整，職場與成就 13 張、生活特權與提案 8 張、可愛守護獸 6 張、神諭、祝福與暖心小語共 5 張。
+- 季節插畫、行動與桌面版、獨立試玩、節慶開箱彩蛋、PNG 下載、原生分享介面與剪貼簿備援。
+- 鍵盤焦點、對話框、減少動態效果、單元與瀏覽器測試及 GitHub Pages、Vercel 靜態部署設定。
+
+## 進行中與待辦
+
+- 應用功能目前沒有進行中的開發項目。專案管理文件待審閱。
+- 從遠端審閱管理文件與完整 MVP，待專案擁有者確認合併與發布。
+- 取得公開預覽後，在 iOS 和 Android 實體裝置驗收原生分享視窗，並驗收 PNG 存檔。
+- 下一階段建議先完成審閱，再選定 Vercel 或 GitHub Pages 驗收公開預覽與正式部署。
+
+## 已知問題及限制
+
+- 日期依裝置時鐘換算為台灣時間。調整裝置時鐘會影響解鎖。
+- 正式抽取結果存在同一裝置與瀏覽器的 `localStorage`。若瀏覽器拒絕保存，只能在目前頁面暫存。
+- 自動測試以 Chromium 驗證主要行為與模擬原生分享呼叫，裝置實際顯示的系統分享視窗仍待驗收。
+- 本次盤點時正式站點與公開預覽網址皆尚未確認。
+
+## 外部服務與環境變數
+
+- 網站執行時的資料留在瀏覽器，使用瀏覽器本機儲存、Canvas、Web Share 和剪貼簿等能力。不需要 API、帳號、後端、資料庫或第三方執行期服務。
+- GitHub 儲存程式碼，GitHub Actions 執行自動測試。部署可使用現有的 GitHub Pages 工作流程或連接 Vercel，透過各平台授權管理，網站不讀取部署憑證。
+- 站點無必要環境變數。測試可選擇以 `CHROMIUM_PATH` 指定瀏覽器執行檔，或以 `CI=1` 讓 Playwright 自行管理測試伺服器。參見 [環境變數範本](.env.example)。
+
+## 安裝、測試與部署
+
+在專案根目錄使用 Node.js 24、npm 與 Python 3。雲端若提供 `/usr/bin/chromium`，測試會自動使用。其他環境可執行 Playwright 瀏覽器安裝命令。
+
+```bash
+npm ci
+npx playwright install chromium # 使用已安裝的 Chromium 時可略過
+npm test
+npm run dev
+```
+
+預設開發埠為 4173，網站根目錄為 `public/`。本階段重新執行 `npm test`，4 項單元測試及 18 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。管理文件的相對路徑與敏感檔案排除規則也已查核。
+
+Vercel 以 `vercel.json` 提供 `public/` 靜態輸出。GitHub Pages 在經審閱的版本進入預設分支、並選定 GitHub Actions 為來源後，可手動執行發布流程。操作細節見 [README](README.md)。
+
+## 從新工作環境接手
+
+1. 從 GitHub 複製專案，核對遠端分支、最新提交及專案狀態。如果 `main` 尚未包含 MVP，請從 `feature/december-2026-mvp` 接續。管理文件進入功能分支前可在 [`docs/project-governance`](https://github.com/milkpufftw-arch/after-work-club/tree/docs/project-governance) 閱讀。
+2. 依上方步驟安裝及執行測試，再依 [AGENTS.md](AGENTS.md) 開新任務分支。可用 [CHANGELOG.md](CHANGELOG.md) 追蹤各階段成果。
+3. 根據當次任務更新此頁，保留可驗證的遠端分支、版本與提交資訊。使用者確認的備份與復原步驟見 [AGENTS.md](AGENTS.md)。

@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { dateKey, daysUntilStart, openCard, phaseFor, randomCard, statusFor, taipeiDate, themeFor } from '../public/calendar.js';
+import { themes } from '../public/content.js';
+
+function memoryStorage() {
+  const values = new Map();
+  return { getItem: values.get.bind(values), setItem: values.set.bind(values) };
+}
+
+test('Taipei boundaries and countdown use local dates', () => {
+  assert.equal(taipeiDate(new Date('2026-11-30T15:59:59Z')), '2026-11-30');
+  assert.equal(taipeiDate(new Date('2026-11-30T16:00:00Z')), '2026-12-01');
+  assert.equal(taipeiDate(new Date('2026-12-31T16:00:00Z')), '2027-01-01');
+  assert.equal(daysUntilStart('2026-11-28'), 3);
+  assert.equal(daysUntilStart('2026-12-01'), 0);
+  assert.equal(phaseFor('2026-11-30'), 'before');
+  assert.equal(phaseFor('2026-12-01'), 'active');
+  assert.equal(phaseFor('2026-12-31'), 'active');
+  assert.equal(phaseFor('2027-01-01'), 'after');
+});
+
+test('all 31 dates unlock only at or after their scheduled midnight', () => {
+  for (let day = 1; day <= 31; day++) {
+    const today = dateKey(day);
+    const yesterday = day === 1 ? '2026-11-30' : dateKey(day - 1);
+    assert.equal(statusFor(day, yesterday), 'locked');
+    assert.equal(statusFor(day, today), 'today');
+    assert.equal(statusFor(day, '2027-01-01'), 'available');
+  }
+});
+
+test('formal draw is random on first opening, stable by date, and rejects locked dates', () => {
+  const storage = memoryStorage();
+  assert.equal(openCard(2, dateKey(1), storage), null);
+  assert.equal(openCard(0, dateKey(1), storage), null);
+  const first = openCard(1, dateKey(4), storage, () => 0);
+  assert.equal(first, themeFor(1).cards[0]);
+  assert.equal(openCard(1, dateKey(4), storage, () => .999), first);
+  assert.equal(statusFor(1, dateKey(4), first), 'opened');
+  assert.equal(openCard(2, '2027-01-01', storage, () => .999), themeFor(2).cards.at(-1));
+  assert.equal(openCard(1, dateKey(4), memoryStorage(), () => .999), themeFor(1).cards.at(-1));
+  assert.equal(randomCard(31, () => .999), themeFor(31).cards.at(-1));
+});
+
+test('seven complete pools cover 31 dates with unique content and editorial mix', () => {
+  assert.deepEqual(themes.map(({ first, last }) => [first, last]), [[1, 7], [8, 14], [15, 23], [24, 24], [25, 25], [26, 30], [31, 31]]);
+  const all = themes.flatMap(({ cards }) => cards);
+  for (const { cards } of themes) {
+    assert.equal(cards.length, 32);
+    assert.ok(cards.every(({ title, body }) => title && body));
+    const count = (types) => cards.filter(({ type }) => types.includes(type)).length;
+    assert.equal(count(['humor', 'achievement']), 13);
+    assert.equal(count(['coupon', 'idea']), 8);
+    assert.equal(count(['guardian']), 6);
+    assert.equal(count(['oracle', 'blessing', 'warm']), 5);
+  }
+  assert.equal(new Set(all.map(({ id }) => id)).size, all.length);
+  assert.equal(new Set(all.map(({ title }) => title)).size, all.length);
+  assert.equal(new Set(all.map(({ body }) => body)).size, all.length);
+});
