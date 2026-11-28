@@ -32,7 +32,7 @@
         <img class="hero-image" src="./assets/winter-fox.webp" alt="" width="1250" height="833" fetchpriority="high">
         <div class="hero-copy">
           <p class="overline hero-overline" lang="en"><span aria-hidden="true">✦</span> DECEMBER 2026 <span class="hero-edition">/</span> HOLIDAY EDITION</p>
-          <h1 id="hero-title">今天不當超人<span class="title-period" aria-hidden="true">。</span></h1>
+          <h1 id="hero-title">今天不當超<span class="card-no-break">人<span class="title-period" aria-hidden="true">。</span></span></h1>
           <p class="hero-subtitle">聖誕 <span aria-hidden="true">×</span> 跨年倒數盲盒</p>
           <p class="hero-description">下班了，今天先到這裡。<br>十二月的每一天，給自己拆一點小驚喜。</p>
           <div class="hero-action">
@@ -88,10 +88,18 @@
     <div class="dialog-inner">
       <form method="dialog" class="close-form"><button type="submit" class="close-button" aria-label="關閉盲盒" autofocus>×</button></form>
       <div id="box-effect" aria-hidden="true"></div>
-      <p class="overline box-meta" id="box-meta"></p>
-      <h2 id="box-title"></h2>
-      <p id="box-body" class="box-body"></p>
-      <div id="box-art" class="box-art" aria-hidden="true"><span class="parcel"></span></div>
+      <article class="box-card">
+        <div class="box-art" aria-hidden="true">
+          <img id="box-art" alt="" width="624" height="351">
+          <span class="parcel"></span>
+        </div>
+        <div class="box-copy">
+          <p class="box-meta" id="box-meta"></p>
+          <div class="box-motif" aria-hidden="true" id="box-motif"></div>
+          <h2 id="box-title"></h2>
+          <p id="box-body" class="box-body"></p>
+        </div>
+      </article>
       <p id="box-extra" class="box-extra" hidden></p>
       <div id="trial-controls" class="trial-controls" hidden>
         <label for="trial-theme">試玩主題</label>

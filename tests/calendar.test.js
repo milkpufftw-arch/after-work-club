@@ -1,3 +1,4 @@
+import { wrapCardText } from '../public/card-type.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dateKey, daysUntilStart, openCard, phaseFor, randomCard, statusFor, taipeiDate, themeFor } from '../public/calendar.js';
@@ -58,4 +59,13 @@ test('seven complete pools cover 31 dates with unique content and editorial mix'
   assert.equal(new Set(all.map(({ id }) => id)).size, all.length);
   assert.equal(new Set(all.map(({ title }) => title)).size, all.length);
   assert.equal(new Set(all.map(({ body }) => body)).size, all.length);
+});
+
+test('card text keeps terminal punctuation, paired quotes and Latin words on the correct line', () => {
+  const measure = (text) => [...text].length;
+  assert.deepEqual(wrapCardText('甲乙丙丁。', 4, measure), ['甲乙丙', '丁。']);
+  assert.deepEqual(wrapCardText('甲乙丙丁？！」', 5, measure), ['甲乙丙', '丁？！」']);
+  assert.deepEqual(wrapCardText('甲乙丙「丁戊」', 4, measure), ['甲乙丙', '「丁戊」']);
+  assert.deepEqual(wrapCardText('甲乙 Merry', 5, measure), ['甲乙', 'Merry']);
+  assert.deepEqual(wrapCardText('甲乙丙丁戊己庚辛壬。', 8, measure), ['甲乙丙丁戊己庚', '辛壬。']);
 });

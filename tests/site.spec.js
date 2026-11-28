@@ -170,3 +170,67 @@ test('site assets and share link work below a GitHub Pages-style path', async ({
   await page.getByRole('button', { name: '分享文字' }).click();
   await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
 });
+
+test('each theme has its own decoded artwork and framed palette', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await visit(page, date(1));
+  await page.getByRole('button', { name: '試玩盲盒' }).click();
+  const image = page.locator('#box-art');
+  const colors = new Set();
+  for (const theme of ['survival', 'office', 'dispatch', 'eve', 'christmas', 'milestone', 'finale']) {
+    await page.getByLabel('試玩主題').selectOption(theme);
+    await expect(image).toHaveAttribute('src', new RegExp(`/assets/cards/${theme}\\.webp$`));
+    expect(await image.evaluate(async (element) => {
+      await element.decode();
+      return element.naturalWidth;
+    })).toBeGreaterThan(0);
+    colors.add(await page.locator('.box-card').evaluate((element) => getComputedStyle(element).backgroundColor));
+  }
+  expect(colors.size).toBe(7);
+});
+
+test('all card copy wraps at 320px without stranded punctuation', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await visit(page, date(1));
+  await page.getByRole('button', { name: '試玩盲盒' }).click();
+  const result = await page.evaluate(async () => {
+    const { themes } = await import('/content.js');
+    const { renderCardText } = await import('/card-type.js');
+    const title = document.querySelector('#box-title');
+    const body = document.querySelector('#box-body');
+
+    function linesOf(element) {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      const lines = new Map();
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        let offset = 0;
+        for (const char of node.data) {
+          range.setStart(node, offset);
+          offset += char.length;
+          range.setEnd(node, offset);
+          const rect = range.getBoundingClientRect();
+          if (rect.width > 0) lines.set(rect.top, (lines.get(rect.top) ?? '') + char);
+        }
+      }
+      return [...lines.values()].map((line) => line.trim()).filter(Boolean);
+    }
+
+    const failures = [];
+    for (const { cards } of themes) {
+      for (const card of cards) {
+        renderCardText(title, card.title);
+        renderCardText(body, card.body);
+        for (const element of [title, body]) {
+          if (element.scrollWidth > element.clientWidth) failures.push([card.id, 'overflow']);
+          const awkward = linesOf(element).filter((line) =>
+            /^[、。，．！？：；）」』】》”’.,!?]/u.test(line) || /[（「『【《“‘]$/u.test(line));
+          if (awkward.length) failures.push([card.id, ...awkward]);
+        }
+      }
+    }
+    return failures;
+  });
+  expect(result).toEqual([]);
+});

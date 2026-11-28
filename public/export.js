@@ -1,6 +1,7 @@
 import { themeFor } from './calendar.js';
+import { cardArt, cardDesigns } from './card-design.js';
+import { wrapCardText } from './card-type.js';
 
-const art = new URL('./assets/winter-fox.webp', import.meta.url);
 const serif = '"Noto Serif TC", "Noto Serif CJK TC", "Songti TC", "PMingLiU", serif';
 const sans = '"Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 
@@ -20,67 +21,73 @@ export function shareText(box) {
   ].join('\n');
 }
 
-function linesFor(context, text, maxWidth) {
-  const parts = [];
-  let line = '';
-  for (const character of text) {
-    if (line && context.measureText(line + character).width > maxWidth) {
-      parts.push(line);
-      line = '';
-    }
-    line += character;
-  }
-  if (line) parts.push(line);
-  return parts;
+function strokeLine(context, left, right, y) {
+  context.beginPath();
+  context.moveTo(left, y);
+  context.lineTo(right, y);
+  context.stroke();
+}
+
+function paintCard(context, image, box, theme) {
+  const { ink, paper, trim, motif } = cardDesigns[theme.id];
+  const { card } = box;
+  context.fillStyle = ink;
+  context.fillRect(0, 0, 1080, 1200);
+  context.fillStyle = paper;
+  context.fillRect(38, 38, 1004, 1124);
+  context.strokeStyle = trim;
+  context.lineWidth = 2;
+  context.strokeRect(53, 53, 974, 1094);
+  context.drawImage(image, 68, 68, 944, 531);
+
+  context.fillStyle = ink;
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.font = `700 26px ${sans}`;
+  context.fillText(`${boxLabel(box)}  /  ${theme.name}  /  ${card.label}`, 540, 646, 820);
+
+  context.font = `32px ${serif}`;
+  context.fillText(motif, 540, 689);
+  strokeLine(context, 458, 509, 689);
+  strokeLine(context, 571, 622, 689);
+
+  const measure = (text) => context.measureText(text).width;
+  const titleFont = `800 57px ${serif}`;
+  const bodyFont = `400 36px ${sans}`;
+  context.font = titleFont;
+  const titleLines = wrapCardText(card.title, 828, measure);
+  context.font = bodyFont;
+  const bodyLines = wrapCardText(card.body, 800, measure);
+  const titleHeight = titleLines.length * 68;
+  const textHeight = titleHeight + (bodyLines.length - 1) * 49;
+  const titleTop = 749 + Math.max(0, (235 - textHeight) * .32);
+
+  context.font = titleFont;
+  titleLines.forEach((line, index) => context.fillText(line, 540, titleTop + index * 68));
+  context.font = bodyFont;
+  bodyLines.forEach((line, index) => context.fillText(line, 540, titleTop + titleHeight + index * 49));
+
+  strokeLine(context, 184, 896, 1031);
+  context.font = `700 28px ${serif}`;
+  context.fillText('今天不當超人｜聖誕 × 跨年倒數盲盒', 540, 1084, 820);
 }
 
 export async function downloadCard(box) {
+  const theme = themeFor(box.day);
   const image = new Image();
-  image.src = art.href;
+  image.src = cardArt(theme.id);
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1200;
-  const context = canvas.getContext('2d');
-  context.fillStyle = '#193d32';
-  context.fillRect(0, 0, 1080, 1200);
-  context.fillStyle = '#fff5e4';
-  context.fillRect(42, 42, 996, 1116);
-  context.strokeStyle = '#af905e';
-  context.lineWidth = 2;
-  context.strokeRect(61, 61, 958, 1078);
-  const cropHeight = Math.floor(image.naturalWidth / 2.3);
-  const cropTop = Math.round((image.naturalHeight - cropHeight) * .76);
-  context.drawImage(image, 0, cropTop, image.naturalWidth, cropHeight, 82, 82, 916, 398);
-
-  const { card, day } = box;
-  context.textAlign = 'center';
-  context.fillStyle = '#853b36';
-  context.font = '700 23px Georgia';
-  context.fillText('✦  AFTER WORK CLUB  /  DECEMBER 2026', 540, 535);
-  context.font = `700 24px ${sans}`;
-  context.fillText(`${boxLabel(box)}  /  ${themeFor(day).name}  /  ${card.label}`, 540, 592, 840);
-  context.fillStyle = '#193d32';
-  context.font = `800 59px ${serif}`;
-  context.fillText(card.title, 540, 701, 840);
-  context.fillStyle = '#554939';
-  context.font = `400 33px ${sans}`;
-  linesFor(context, card.body, 770).forEach((line, index) => context.fillText(line, 540, 786 + index * 51));
-  context.strokeStyle = '#ba9f6b';
-  context.beginPath();
-  context.moveTo(435, 977);
-  context.lineTo(645, 977);
-  context.stroke();
-  context.fillStyle = '#193d32';
-  context.font = `700 27px ${serif}`;
-  context.fillText('今天不當超人｜聖誕 × 跨年倒數盲盒', 540, 1057, 840);
+  paintCard(canvas.getContext('2d'), image, box, theme);
 
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('Unable to export PNG');
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `after-work-club-${box.trial ? 'trial' : `2026-12-${String(day).padStart(2, '0')}`}.png`;
+  link.download = `after-work-club-${box.trial ? 'trial' : `2026-12-${String(box.day).padStart(2, '0')}`}.png`;
   document.body.append(link);
   link.click();
   link.remove();
