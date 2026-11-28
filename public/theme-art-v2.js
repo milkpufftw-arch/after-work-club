@@ -10,23 +10,37 @@ export const cardDesigns = {
 
 const artGroups = {
   humor: 'humor',
-  achievement: 'humor',
+  achievement: 'achievement',
   coupon: 'life',
   idea: 'life',
   guardian: 'cozy',
-  oracle: 'cozy',
-  blessing: 'cozy',
-  warm: 'cozy',
+  oracle: 'warm',
+  blessing: 'warm',
+  warm: 'warm',
 };
 
 const themedIllustrations = {
-  survival: { humor: 'survival-humor', life: 'survival-life' },
-  office: { life: 'office-life', cozy: 'office-cozy' },
-  dispatch: { life: 'dispatch-life', cozy: 'dispatch-cozy' },
-  eve: { humor: 'eve-humor', life: 'eve-life' },
-  christmas: { humor: 'christmas-humor', life: 'christmas-life' },
-  milestone: { life: 'milestone-life', cozy: 'milestone-cozy' },
-  finale: { humor: 'finale-humor', life: 'finale-life' },
+  survival: {
+    humor: 'survival-humor', achievement: 'survival-achievement', life: 'survival-life', warm: 'survival-warm',
+  },
+  office: {
+    achievement: 'office-achievement', life: 'office-life', cozy: 'office-cozy', warm: 'office-warm',
+  },
+  dispatch: {
+    achievement: 'dispatch-achievement', life: 'dispatch-life', cozy: 'dispatch-cozy', warm: 'dispatch-warm',
+  },
+  eve: {
+    humor: 'eve-humor', achievement: 'eve-achievement', life: 'eve-life', warm: 'eve-warm',
+  },
+  christmas: {
+    humor: 'christmas-humor', achievement: 'christmas-achievement', life: 'christmas-life', warm: 'christmas-warm',
+  },
+  milestone: {
+    humor: 'milestone-humor', life: 'milestone-life', cozy: 'milestone-cozy', warm: 'milestone-warm',
+  },
+  finale: {
+    humor: 'finale-humor', achievement: 'finale-achievement', life: 'finale-life', cozy: 'finale-guardian',
+  },
 };
 
 export function cardArt(themeId, cardType) {

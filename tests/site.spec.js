@@ -94,7 +94,7 @@ test('finished event retains all days and three special holiday effects', async 
 
 test('PNG download has valid dimensions and native share receives the card', async ({ page }) => {
   await page.addInitScript(() => {
-    Math.random = () => 0;
+    Math.random = () => .24;
     const drawImage = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function (image, ...bounds) {
       window.cardArtDraw = { source: [image.naturalWidth, image.naturalHeight], url: image.src, bounds };
@@ -115,7 +115,7 @@ test('PNG download has valid dimensions and native share receives the card', asy
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1200]);
   expect(png.length).toBeGreaterThan(45_000);
   const { source, url, bounds } = await page.evaluate(() => window.cardArtDraw);
-  expect(url).toContain('/assets/card-illustrations/christmas-humor.webp');
+  expect(url).toContain('/assets/card-illustrations/christmas-achievement.webp');
   await expect(page.locator('#box-art')).toHaveAttribute('src', url);
   expect(source[0]).toBe(source[1]);
   expect(bounds).toHaveLength(4);
@@ -200,7 +200,7 @@ test('site assets and share link work below a GitHub Pages-style path', async ({
   await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
 });
 
-test('each trial theme reveals three distinct full square illustrations before repeating', async ({ page }) => {
+test('each trial theme reveals five distinct full square illustrations before repeating', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
@@ -210,7 +210,7 @@ test('each trial theme reveals three distinct full square illustrations before r
   for (const theme of ['survival', 'office', 'dispatch', 'eve', 'christmas', 'milestone', 'finale']) {
     if (theme !== 'survival') await page.getByLabel('試玩主題').selectOption(theme);
     const seen = [];
-    for (let pull = 0; pull < 3; pull++) {
+    for (let pull = 0; pull < 5; pull++) {
       if (pull) await reroll.click();
       const art = await image.evaluate(async (element) => {
         await element.decode();
@@ -230,7 +230,7 @@ test('each trial theme reveals three distinct full square illustrations before r
       expect(art.fit).toBe('contain');
       seen.push(art.path);
     }
-    expect(new Set(seen).size).toBe(3);
+    expect(new Set(seen).size).toBe(5);
     await reroll.click();
     expect(await image.getAttribute('src')).not.toContain(seen.at(-1));
     colors.add(await page.locator('.box-card').evaluate((element) => getComputedStyle(element).backgroundColor));

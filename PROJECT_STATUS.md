@@ -7,11 +7,11 @@
 | 專案 | 今天不當超人｜After Work Club |
 | 用途 | 為台灣社工、助人工作者及一般上班族提供 2026 年 12 月的節慶倒數盲盒。 |
 | GitHub Repository | [milkpufftw-arch/after-work-club](https://github.com/milkpufftw-arch/after-work-club) |
-| 目前版本 | MVP `1.0.0` 已發布。審訂版文案已發布。21 張插畫與舊網址相容修正位於 `feature/more-card-illustrations`，待審閱發布。 |
+| 目前版本 | MVP `1.0.0` 已發布。審訂版文案已發布。35 張插畫與舊網址相容修正位於 `feature/more-card-illustrations`，待審閱發布。 |
 | 最近更新 | 2026-11-28（台灣時間） |
 | MVP 基線 | [`feature/december-2026-mvp`](https://github.com/milkpufftw-arch/after-work-club/tree/feature/december-2026-mvp) 的 [`d8e0d24bb702feed664a399707278991ea126482`](https://github.com/milkpufftw-arch/after-work-club/commit/d8e0d24bb702feed664a399707278991ea126482)。 |
 | 預設分支 | `main` 已包含 MVP 與專案管理文件。[合併紀錄](https://github.com/milkpufftw-arch/after-work-club/pull/2) |
-| 最近重要成果 | 擴充至七個主題共 21 張完整插畫。試玩連拆先輪完同主題的三張，正式抽到的卡重開時保留固定配圖。 |
+| 最近重要成果 | 擴充至七個主題共 35 張完整插畫。試玩連拆先輪完同主題的五張，正式抽到的卡重開時保留固定配圖。 |
 | 正式網站 | [GitHub Pages](https://milkpufftw-arch.github.io/after-work-club/) · [審訂版發布紀錄](https://github.com/milkpufftw-arch/after-work-club/actions/runs/46127078913) |
 
 ## 架構與技術
@@ -61,7 +61,7 @@ npm test
 npm run dev
 ```
 
-預設開發埠為 4173，網站根目錄為 `public/`。本階段重新執行 `npm test`，7 項單元測試及 26 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。本次於桌面及手機驗證試玩可載入全部 21 張插畫、正式卡重開配圖相同、PNG 與畫面一致，以及舊網址仍可載入原圖。
+預設開發埠為 4173，網站根目錄為 `public/`。本階段的 7 項單元測試及 26 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。本次於桌面及手機驗證試玩可載入全部 35 張插畫、正式卡重開配圖相同、PNG 與畫面一致，以及舊網址仍可載入原圖。
 
 Vercel 以 `vercel.json` 提供 `public/` 靜態輸出。GitHub Pages 在經審閱的版本進入預設分支、並選定 GitHub Actions 為來源後，可手動執行發布流程。操作細節見 [README](README.md)。
 

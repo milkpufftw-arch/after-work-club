@@ -80,22 +80,22 @@ test('each published legacy artwork URL keeps the complete illustration', () => 
   }
 });
 
-test('card illustrations match the card category and trial cycles through all three', () => {
+test('card illustrations match the card category and trial cycles through all five', () => {
   for (const theme of themes) {
     const paths = new Set(theme.cards.map((card) => cardArt(theme.id, card.type)));
-    assert.equal(paths.size, 3, theme.id);
+    assert.equal(paths.size, 5, theme.id);
     assert.ok(paths.has(cardArt(theme.id)));
     for (const path of paths) assert.ok(readFileSync(new URL(path)).length > 0, path);
 
     let history;
     const drawn = [];
-    for (let pull = 0; pull < 6; pull++) {
+    for (let pull = 0; pull < 10; pull++) {
       const next = trialDraw(theme, history, () => 0);
       history = next.history;
       drawn.push(cardArt(theme.id, next.card.type));
     }
-    assert.equal(new Set(drawn.slice(0, 3)).size, 3);
-    assert.equal(new Set(drawn.slice(3)).size, 3);
-    assert.notEqual(drawn[2], drawn[3]);
+    assert.equal(new Set(drawn.slice(0, 5)).size, 5);
+    assert.equal(new Set(drawn.slice(5)).size, 5);
+    assert.notEqual(drawn[4], drawn[5]);
   }
 });
