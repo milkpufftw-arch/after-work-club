@@ -24,10 +24,15 @@ test('prelaunch locks all dates and trial remains isolated', async ({ page }) =>
   const button = page.getByRole('button', { name: '試拆一個盲盒' });
   const openingCopy = await button.evaluate((element) => {
     element.click();
-    return ['#box-title', '#box-body'].map((selector) => document.querySelector(selector).textContent);
+    return [
+      document.querySelector('#box-title').textContent,
+      document.querySelector('#box-body').textContent,
+      getComputedStyle(document.querySelector('#box-art')).visibility,
+    ];
   });
-  expect(openingCopy).toEqual(['今天的下班小驚喜', '辛苦啦！來看看今天抽到什麼。']);
+  expect(openingCopy).toEqual(['今天的下班小驚喜', '辛苦啦！來看看今天抽到什麼。', 'hidden']);
   await expect(actions(page)).toBeVisible();
+  await expect(page.locator('#box-art')).toHaveCSS('visibility', 'visible');
   await page.getByLabel('試玩主題').selectOption('finale');
   await expect(page.locator('#box-extra')).toHaveText('✷ 恭喜你完成 2026 年度生存挑戰！');
   await page.getByRole('button', { name: '再試拆一次' }).click();
@@ -56,10 +61,12 @@ test('formal opening survives reload and past dates can be filled in', async ({ 
   await expect(actions(page)).toBeVisible();
   await expect(page.locator('#box-note')).toHaveText('這是今天專屬於你的小禮物。');
   const first = await shownCard(page).innerText();
+  const firstArt = await page.locator('#box-art').getAttribute('src');
   await page.reload();
   await expect(page.locator('#hero-status')).toHaveText('今天的快樂已領取，明天再來玩！');
   await page.getByRole('button', { name: '查看今日卡片' }).click();
   await expect(shownCard(page)).toHaveText(first);
+  await expect(page.locator('#box-art')).toHaveAttribute('src', firstArt);
   await closeBox(page);
   await dayButton(page, 3).click();
   await expect(actions(page)).toBeVisible();
@@ -87,9 +94,10 @@ test('finished event retains all days and three special holiday effects', async 
 
 test('PNG download has valid dimensions and native share receives the card', async ({ page }) => {
   await page.addInitScript(() => {
+    Math.random = () => 0;
     const drawImage = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function (image, ...bounds) {
-      window.cardArtDraw = { source: [image.naturalWidth, image.naturalHeight], bounds };
+      window.cardArtDraw = { source: [image.naturalWidth, image.naturalHeight], url: image.src, bounds };
       return drawImage.call(this, image, ...bounds);
     };
     Object.defineProperty(navigator, 'canShare', { value: () => true });
@@ -106,7 +114,9 @@ test('PNG download has valid dimensions and native share receives the card', asy
   expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1200]);
   expect(png.length).toBeGreaterThan(45_000);
-  const { source, bounds } = await page.evaluate(() => window.cardArtDraw);
+  const { source, url, bounds } = await page.evaluate(() => window.cardArtDraw);
+  expect(url).toContain('/assets/card-illustrations/christmas-humor.webp');
+  await expect(page.locator('#box-art')).toHaveAttribute('src', url);
   expect(source[0]).toBe(source[1]);
   expect(bounds).toHaveLength(4);
   expect(bounds[2]).toBe(bounds[3]);
@@ -190,29 +200,39 @@ test('site assets and share link work below a GitHub Pages-style path', async ({
   await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
 });
 
-test('each trial theme displays its full square artwork and framed palette', async ({ page }) => {
+test('each trial theme reveals three distinct full square illustrations before repeating', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
   const image = page.locator('#box-art');
   const colors = new Set();
+  const reroll = page.getByRole('button', { name: '再試拆一次' });
   for (const theme of ['survival', 'office', 'dispatch', 'eve', 'christmas', 'milestone', 'finale']) {
-    await page.getByLabel('試玩主題').selectOption(theme);
-    await expect(image).toHaveAttribute('src', new RegExp(`/assets/card-illustrations/${theme}\\.webp$`));
-    const art = await image.evaluate(async (element) => {
-      await element.decode();
-      const { width, height } = element.getBoundingClientRect();
-      return {
-        naturalWidth: element.naturalWidth,
-        naturalHeight: element.naturalHeight,
-        difference: Math.abs(width - height),
-        fit: getComputedStyle(element).objectFit,
-      };
-    });
-    expect(art.naturalWidth).toBeGreaterThan(400);
-    expect(art.naturalWidth).toBe(art.naturalHeight);
-    expect(art.difference).toBeLessThan(1);
-    expect(art.fit).toBe('contain');
+    if (theme !== 'survival') await page.getByLabel('試玩主題').selectOption(theme);
+    const seen = [];
+    for (let pull = 0; pull < 3; pull++) {
+      if (pull) await reroll.click();
+      const art = await image.evaluate(async (element) => {
+        await element.decode();
+        const { width, height } = element.getBoundingClientRect();
+        return {
+          path: new URL(element.currentSrc).pathname,
+          naturalWidth: element.naturalWidth,
+          naturalHeight: element.naturalHeight,
+          difference: Math.abs(width - height),
+          fit: getComputedStyle(element).objectFit,
+        };
+      });
+      expect(art.path).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)?\\.webp$`));
+      expect(art.naturalWidth).toBeGreaterThan(400);
+      expect(art.naturalWidth).toBe(art.naturalHeight);
+      expect(art.difference).toBeLessThan(1);
+      expect(art.fit).toBe('contain');
+      seen.push(art.path);
+    }
+    expect(new Set(seen).size).toBe(3);
+    await reroll.click();
+    expect(await image.getAttribute('src')).not.toContain(seen.at(-1));
     colors.add(await page.locator('.box-card').evaluate((element) => getComputedStyle(element).backgroundColor));
   }
   expect(colors.size).toBe(7);
@@ -265,7 +285,10 @@ test('all card copy wraps at 320px without stranded punctuation', async ({ page 
 });
 
 test('trial bypasses old cached script, stylesheet, and card image paths', async ({ page }) => {
-  const oldFiles = new Set(['/app.js', '/styles.css', '/export.js', '/card-design.js', '/calendar.js', '/content.js']);
+  const oldFiles = new Set([
+    '/app.js', '/styles.css', '/export.js', '/card-design.js', '/calendar.js', '/content.js',
+    '/site.js', '/site.css', '/theme-art.js', '/card-export.js',
+  ]);
   const obsoleteRequests = [];
   await page.route((url) => oldFiles.has(url.pathname) || url.pathname.startsWith('/assets/cards/'), async (route) => {
     const { pathname } = new URL(route.request().url());
@@ -291,10 +314,8 @@ test('trial bypasses old cached script, stylesheet, and card image paths', async
       return new URL(art.currentSrc).pathname;
     }));
   }
-  expect(pictures).toEqual([
-    '/assets/card-illustrations/milestone.webp',
-    '/assets/card-illustrations/office.webp',
-  ]);
+  expect(pictures[0]).toMatch(/\/card-illustrations\/milestone(?:-[a-z]+)?\.webp$/);
+  expect(pictures[1]).toMatch(/\/card-illustrations\/office(?:-[a-z]+)?\.webp$/);
   await expect(page.locator('.box-art')).toHaveCSS('background-image', 'none');
   expect(obsoleteRequests).toEqual([]);
 });
@@ -303,8 +324,8 @@ test('a cached page still opens trial cards and its old illustration URLs load',
   await page.route('http://127.0.0.1:*/', async (route) => {
     const latest = await route.fetch();
     const cachedHtml = (await latest.text())
-      .replace('href="./site.css"', 'href="./styles.css?v=full-card"')
-      .replace('src="./site.js"', 'src="./app.js?v=full-card"')
+      .replace('href="./site-v2.css"', 'href="./styles.css?v=full-card"')
+      .replace('src="./site-v2.js"', 'src="./app.js?v=full-card"')
       .replace(/<p id="box-note"[^>]*>.*?<\/p>/, '');
     await route.fulfill({ response: latest, body: cachedHtml });
   });
@@ -323,7 +344,7 @@ test('a cached page still opens trial cards and its old illustration URLs load',
       await legacy.decode();
       return { source: art.currentSrc, original: [legacy.naturalWidth, legacy.naturalHeight] };
     }, theme);
-    expect(artwork.source).toContain(`/assets/card-illustrations/${theme}.webp`);
+    expect(artwork.source).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)?\\.webp$`));
     expect(artwork.original[0]).toBeGreaterThan(400);
     expect(artwork.original[0]).toBe(artwork.original[1]);
   }
