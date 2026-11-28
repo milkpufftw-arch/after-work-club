@@ -166,7 +166,7 @@ function showBox(box, trigger, animate) {
   trialControls.hidden = !box.trial;
   const note = find('box-note');
   const extra = find('box-extra');
-  note.hidden = true;
+  if (note) note.hidden = true;
   extra.hidden = true;
   boxEffect.replaceChildren();
   find('box-meta').textContent = box.trial
@@ -184,7 +184,7 @@ function showBox(box, trigger, animate) {
     renderCardText(boxTitle, box.card.title);
     renderCardText(boxBody, box.card.body);
     find('box-meta').textContent += ` / ${box.card.label}`;
-    note.hidden = false;
+    if (note) note.hidden = false;
     renderCardText(extra, specialMessages[theme.id] ?? '');
     extra.hidden = !extra.textContent;
     boxActions.hidden = false;

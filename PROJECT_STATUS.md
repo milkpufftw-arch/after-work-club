@@ -7,12 +7,12 @@
 | 專案 | 今天不當超人｜After Work Club |
 | 用途 | 為台灣社工、助人工作者及一般上班族提供 2026 年 12 月的節慶倒數盲盒。 |
 | GitHub Repository | [milkpufftw-arch/after-work-club](https://github.com/milkpufftw-arch/after-work-club) |
-| 目前版本 | MVP `1.0.0` 已發布。完整插畫已發布。文案審訂與卡面快取修正位於 `feature/card-copy-revision`，待合併發布。 |
+| 目前版本 | MVP `1.0.0` 已發布。審訂版文案與完整插畫已發布。舊卡面路徑相容性修正位於 `fix/keep-published-card-image-paths`。 |
 | 最近更新 | 2026-11-28（台灣時間） |
 | MVP 基線 | [`feature/december-2026-mvp`](https://github.com/milkpufftw-arch/after-work-club/tree/feature/december-2026-mvp) 的 [`d8e0d24bb702feed664a399707278991ea126482`](https://github.com/milkpufftw-arch/after-work-club/commit/d8e0d24bb702feed664a399707278991ea126482)。 |
 | 預設分支 | `main` 已包含 MVP 與專案管理文件。[合併紀錄](https://github.com/milkpufftw-arch/after-work-club/pull/2) |
-| 最近重要成果 | 按卡號更新 183 張及七則開箱固定文案，另 41 張照原文。發行分支也包含卡面快取修正。 |
-| 正式網站 | [GitHub Pages](https://milkpufftw-arch.github.io/after-work-club/) · [完整插畫發布紀錄](https://github.com/milkpufftw-arch/after-work-club/actions/runs/46104826484) |
+| 最近重要成果 | 還原先前發布的卡面網址，讓部署前已開啟的分頁繼續顯示完整插畫。 |
+| 正式網站 | [GitHub Pages](https://milkpufftw-arch.github.io/after-work-club/) · [審訂版發布紀錄](https://github.com/milkpufftw-arch/after-work-club/actions/runs/46127078913) |
 
 ## 架構與技術
 
@@ -34,7 +34,7 @@
 
 ## 進行中與待辦
 
-- 審閱新版文案與卡面資源路徑修正，合併發布後在原本遇到問題的瀏覽器驗收試玩。
+- 合併並發布舊資源網址相容性修正，再用部署前開啟的分頁及新分頁驗收試玩。
 - 新版發布後，在 iOS 和 Android 實體裝置驗收卡面、分享視窗及 PNG 存檔。
 
 ## 已知問題及限制
@@ -61,12 +61,12 @@ npm test
 npm run dev
 ```
 
-預設開發埠為 4173，網站根目錄為 `public/`。本階段重新執行 `npm test`，5 項單元測試及 24 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。本次核對全部 224 張卡的卡號、類型及文字，並驗證新開箱提示、節日訊息、320 像素排版及 PNG 匯出。
+預設開發埠為 4173，網站根目錄為 `public/`。本階段重新執行 `npm test`，6 項單元測試及 26 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。本次以舊版頁面和本地發布快照重現缺圖，並驗證七張舊網址的完整插畫與新版 PNG 匯出。
 
 Vercel 以 `vercel.json` 提供 `public/` 靜態輸出。GitHub Pages 在經審閱的版本進入預設分支、並選定 GitHub Actions 為來源後，可手動執行發布流程。操作細節見 [README](README.md)。
 
 ## 從新工作環境接手
 
-1. 從 GitHub 複製專案，核對遠端分支、最新提交及專案狀態。一般開發從 `main` 接續。若要驗證尚待合併的修訂文案與卡面快取修正，請切換至 `feature/card-copy-revision`。
+1. 從 GitHub 複製專案，核對遠端分支、最新提交及專案狀態。一般開發從 `main` 接續。若要驗證尚待合併的圖片相容性修正，請切換至 `fix/keep-published-card-image-paths`。
 2. 依上方步驟安裝及執行測試，再依 [AGENTS.md](AGENTS.md) 開新任務分支。可用 [CHANGELOG.md](CHANGELOG.md) 追蹤各階段成果。
 3. 根據當次任務更新此頁，保留可驗證的遠端分支、版本與提交資訊。使用者確認的備份與復原步驟見 [AGENTS.md](AGENTS.md)。

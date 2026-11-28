@@ -298,3 +298,33 @@ test('trial bypasses old cached script, stylesheet, and card image paths', async
   await expect(page.locator('.box-art')).toHaveCSS('background-image', 'none');
   expect(obsoleteRequests).toEqual([]);
 });
+
+test('a cached page still opens trial cards and its old illustration URLs load', async ({ page }) => {
+  await page.route('http://127.0.0.1:*/', async (route) => {
+    const latest = await route.fetch();
+    const cachedHtml = (await latest.text())
+      .replace('href="./site.css"', 'href="./styles.css?v=full-card"')
+      .replace('src="./site.js"', 'src="./app.js?v=full-card"')
+      .replace(/<p id="box-note"[^>]*>.*?<\/p>/, '');
+    await route.fulfill({ response: latest, body: cachedHtml });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await visit(page, date(1));
+  await expect(page.locator('script[src="./app.js?v=full-card"]')).toHaveCount(1);
+  await expect(page.locator('#box-note')).toHaveCount(0);
+  await page.getByRole('button', { name: '試玩盲盒' }).click();
+  const image = page.locator('#box-art');
+  for (const theme of ['milestone', 'office', 'christmas', 'finale']) {
+    await page.getByLabel('試玩主題').selectOption(theme);
+    const artwork = await image.evaluate(async (art, id) => {
+      await art.decode();
+      const legacy = new Image();
+      legacy.src = `./assets/cards/${id}.webp?v=full-card`;
+      await legacy.decode();
+      return { source: art.currentSrc, original: [legacy.naturalWidth, legacy.naturalHeight] };
+    }, theme);
+    expect(artwork.source).toContain(`/assets/card-illustrations/${theme}.webp`);
+    expect(artwork.original[0]).toBeGreaterThan(400);
+    expect(artwork.original[0]).toBe(artwork.original[1]);
+  }
+});

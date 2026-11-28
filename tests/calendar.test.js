@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { wrapCardText } from '../public/card-type.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,4 +69,12 @@ test('card text keeps terminal punctuation, paired quotes and Latin words on the
   assert.deepEqual(wrapCardText('甲乙丙「丁戊」', 4, measure), ['甲乙丙', '「丁戊」']);
   assert.deepEqual(wrapCardText('甲乙 Merry', 5, measure), ['甲乙', 'Merry']);
   assert.deepEqual(wrapCardText('甲乙丙丁戊己庚辛壬。', 8, measure), ['甲乙丙丁戊己庚', '辛壬。']);
+});
+
+test('each published legacy artwork URL keeps the complete illustration', () => {
+  for (const { id } of themes) {
+    const legacy = new URL(`../public/assets/cards/${id}.webp`, import.meta.url);
+    const canonical = new URL(`../public/assets/card-illustrations/${id}.webp`, import.meta.url);
+    assert.deepEqual(readFileSync(legacy), readFileSync(canonical), id);
+  }
 });
