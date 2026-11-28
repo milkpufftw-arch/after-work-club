@@ -11,7 +11,7 @@
 | 最近更新 | 2026-11-28（台灣時間） |
 | MVP 基線 | [`feature/december-2026-mvp`](https://github.com/milkpufftw-arch/after-work-club/tree/feature/december-2026-mvp) 的 [`d8e0d24bb702feed664a399707278991ea126482`](https://github.com/milkpufftw-arch/after-work-club/commit/d8e0d24bb702feed664a399707278991ea126482)。 |
 | 預設分支 | `main` 已包含 MVP 與專案管理文件。[合併紀錄](https://github.com/milkpufftw-arch/after-work-club/pull/2) |
-| 最近重要成果 | 七個主題各增加一張依文案配對的貓咪主角插畫，滿寬卡面和 PNG 都使用同張配圖。 |
+| 最近重要成果 | 七個主題各增加一張依文案配對的貓咪主角插畫。附件、睡衣與薑餅三張依看圖回饋重畫為自然貓姿。 |
 | 正式網站 | [GitHub Pages](https://milkpufftw-arch.github.io/after-work-club/) · [49 張插畫發布紀錄](https://github.com/milkpufftw-arch/after-work-club/actions/runs/46150672987) |
 
 ## 架構與技術
@@ -34,7 +34,7 @@
 
 ## 進行中與待辦
 
-- 審閱七張貓咪插畫，合併發布後驗收試玩及 PNG。
+- 審閱修訂後的貓咪插畫，合併發布後驗收試玩及 PNG。
 - 新版發布後，在 iOS 和 Android 實體裝置驗收卡面、分享視窗及 PNG 存檔。
 
 ## 已知問題及限制
