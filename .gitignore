@@ -4,3 +4,19 @@ test-results/
 .vercel/
 .env
 .env.*
+!/.env.example
+.envrc
+
+# Local credentials and private keys
+.npmrc
+.netrc
+.credentials/
+.secrets/
+credentials.json
+service-account*.json
+id_rsa
+id_ed25519
+*.pem
+*.key
+*.p12
+*.pfx

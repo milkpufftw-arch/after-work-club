@@ -35,3 +35,9 @@ npm test
 - `public/assets/` 包含本機 WebP 節慶插畫與紙張紋理。主視覺為本專案製作的生成插畫。
 - **Vercel** 匯入專案並使用儲存庫內的 `vercel.json`。專案根目錄為儲存庫根目錄，無建置步驟，輸出 `public/`。連接完成後可為功能分支建立 Preview Deployment。
 - **GitHub Pages** 在 GitHub 的 Settings → Pages 將來源設為 GitHub Actions。工作流程進入預設分支後，從 Actions 手動執行 **Publish static site to GitHub Pages**。站點使用相對路徑，可部署於專案子路徑。功能分支在獲得確認之前維持獨立。
+
+## 跨環境接續開發
+
+- 先閱讀 [開發與交付規範](AGENTS.md)、[目前進度與交接方式](PROJECT_STATUS.md)及[變更紀錄](CHANGELOG.md)，再確認要接續的 GitHub 分支與提交。若 `main` 仍為初始版本，請從狀態文件列出的功能分支接續。
+- 開發伺服器與網站本身可直接啟動。測試若需要自訂 Chromium 路徑或模擬 CI 模式，可參考 [測試環境變數範本](.env.example)。變數由執行測試的 shell 傳入。
+- 每個可交付階段都應記錄驗證結果、更新交接文件、提交並核對 GitHub 遠端保存。需審閱時以 Pull Request 交付。
