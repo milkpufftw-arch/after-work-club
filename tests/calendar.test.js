@@ -1,8 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { wrapCardText } from '../public/card-type.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dateKey, daysUntilStart, openCard, phaseFor, randomCard, statusFor, taipeiDate, themeFor } from '../public/advent-calendar.js';
 import { themes } from '../public/card-content.js';
+import { cardArt, trialDraw } from '../public/theme-art-v2.js';
 
 function memoryStorage() {
   const values = new Map();
@@ -68,4 +70,32 @@ test('card text keeps terminal punctuation, paired quotes and Latin words on the
   assert.deepEqual(wrapCardText('甲乙丙「丁戊」', 4, measure), ['甲乙丙', '「丁戊」']);
   assert.deepEqual(wrapCardText('甲乙 Merry', 5, measure), ['甲乙', 'Merry']);
   assert.deepEqual(wrapCardText('甲乙丙丁戊己庚辛壬。', 8, measure), ['甲乙丙丁戊己庚', '辛壬。']);
+});
+
+test('each published legacy artwork URL keeps the complete illustration', () => {
+  for (const { id } of themes) {
+    const legacy = new URL(`../public/assets/cards/${id}.webp`, import.meta.url);
+    const canonical = new URL(`../public/assets/card-illustrations/${id}.webp`, import.meta.url);
+    assert.deepEqual(readFileSync(legacy), readFileSync(canonical), id);
+  }
+});
+
+test('card illustrations match the card category and trial cycles through all five', () => {
+  for (const theme of themes) {
+    const paths = new Set(theme.cards.map((card) => cardArt(theme.id, card.type)));
+    assert.equal(paths.size, 5, theme.id);
+    assert.ok(paths.has(cardArt(theme.id)));
+    for (const path of paths) assert.ok(readFileSync(new URL(path)).length > 0, path);
+
+    let history;
+    const drawn = [];
+    for (let pull = 0; pull < 10; pull++) {
+      const next = trialDraw(theme, history, () => 0);
+      history = next.history;
+      drawn.push(cardArt(theme.id, next.card.type));
+    }
+    assert.equal(new Set(drawn.slice(0, 5)).size, 5);
+    assert.equal(new Set(drawn.slice(5)).size, 5);
+    assert.notEqual(drawn[4], drawn[5]);
+  }
 });
