@@ -7,11 +7,11 @@
 | 專案 | 今天不當超人｜After Work Club |
 | 用途 | 為台灣社工、助人工作者及一般上班族提供 2026 年 12 月的節慶倒數盲盒。 |
 | GitHub Repository | [milkpufftw-arch/after-work-club](https://github.com/milkpufftw-arch/after-work-club) |
-| 目前版本 | MVP `1.0.0` 已發布。審訂版文案、35 張插畫及舊網址相容修正已發布。滿寬卡面、試玩標籤調整與 42 張插畫位於 `feature/animal-card-art`，待審閱發布。 |
+| 目前版本 | MVP `1.0.0` 已發布。審訂版文案、35 張插畫及舊網址相容修正已發布。滿寬卡面、試玩標籤調整與 49 張插畫位於 `feature/animal-card-art`，待審閱發布。 |
 | 最近更新 | 2026-11-28（台灣時間） |
 | MVP 基線 | [`feature/december-2026-mvp`](https://github.com/milkpufftw-arch/after-work-club/tree/feature/december-2026-mvp) 的 [`d8e0d24bb702feed664a399707278991ea126482`](https://github.com/milkpufftw-arch/after-work-club/commit/d8e0d24bb702feed664a399707278991ea126482)。 |
 | 預設分支 | `main` 已包含 MVP 與專案管理文件。[合併紀錄](https://github.com/milkpufftw-arch/after-work-club/pull/2) |
-| 最近重要成果 | 滿寬卡面增加七張與指定文案呼應的動物插畫，試玩的卡面、PNG 及分享文字已移除試玩標籤。 |
+| 最近重要成果 | 滿寬卡面增加十四張與指定文案呼應的角色插畫，試玩的卡面、PNG 及分享文字已移除試玩標籤。 |
 | 正式網站 | [GitHub Pages](https://milkpufftw-arch.github.io/after-work-club/) · [35 張插畫發布紀錄](https://github.com/milkpufftw-arch/after-work-club/actions/runs/46130543156) |
 
 ## 架構與技術
@@ -34,7 +34,7 @@
 
 ## 進行中與待辦
 
-- 審閱滿寬卡面與七張角色插畫，合併發布後驗收試玩、PNG 及分享文字。
+- 審閱滿寬卡面與十四張角色插畫，合併發布後驗收試玩、PNG 及分享文字。
 - 新版發布後，在 iOS 和 Android 實體裝置驗收卡面、分享視窗及 PNG 存檔。
 
 ## 已知問題及限制
@@ -61,7 +61,7 @@ npm test
 npm run dev
 ```
 
-預設開發埠為 4173，網站根目錄為 `public/`。本階段的 7 項單元測試及 28 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。本次於桌面及手機驗證 42 張插畫的滿寬顯示、同主題六張輪換，以及試玩卡面、PNG 及分享文字的標籤。
+預設開發埠為 4173，網站根目錄為 `public/`。本階段的 7 項單元測試及 28 項 Chromium 測試全數通過，涵蓋台灣時區、31 日解鎖、儲存、分享、PNG 下載與桌面及手機尺寸的無障礙自動檢查。本次於桌面及手機驗證 49 張插畫的滿寬顯示、同主題七張輪換，以及試玩卡面、PNG 及分享文字的標籤。
 
 Vercel 以 `vercel.json` 提供 `public/` 靜態輸出。GitHub Pages 在經審閱的版本進入預設分支、並選定 GitHub Actions 為來源後，可手動執行發布流程。操作細節見 [README](README.md)。
 

@@ -127,9 +127,9 @@ test('PNG download has valid dimensions and native share receives the card', asy
   expect(text).toMatch(/2026 年 12 月 25 日/);
 });
 
-test('trial squirrel artwork and shared card omit the trial label', async ({ page }) => {
+test('trial uses matching character art and keeps the trial label off shared cards', async ({ page }) => {
   await page.addInitScript(() => {
-    Math.random = () => .69;
+    Math.random = () => window.artworkRoll ?? .69;
     window.pngText = [];
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
@@ -158,6 +158,11 @@ test('trial squirrel artwork and shared card omit the trial label', async ({ pag
   const shared = await page.evaluate(() => window.sharedTrial);
   expect(shared).toContain('倒數松鼠');
   expect(shared).not.toContain('試玩模式');
+
+  await page.evaluate(() => { window.artworkRoll = .67; });
+  await page.getByLabel('試玩主題').selectOption('christmas');
+  await expect(shownCard(page)).toHaveText('餅乾國王北極熊');
+  await expect(page.locator('#box-art')).toHaveAttribute('src', /christmas-cookie-bear\.webp$/);
 });
 
 test('clipboard fallback and manual copy both expose the full share text', async ({ page }) => {
@@ -232,7 +237,7 @@ test('site assets and share link work below a GitHub Pages-style path', async ({
   await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
 });
 
-test('each trial theme reveals six full-width square illustrations before repeating', async ({ page }) => {
+test('each trial theme reveals seven full-width square illustrations before repeating', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
@@ -242,7 +247,7 @@ test('each trial theme reveals six full-width square illustrations before repeat
   for (const theme of ['survival', 'office', 'dispatch', 'eve', 'christmas', 'milestone', 'finale']) {
     if (theme !== 'survival') await page.getByLabel('試玩主題').selectOption(theme);
     const seen = [];
-    for (let pull = 0; pull < 6; pull++) {
+    for (let pull = 0; pull < 7; pull++) {
       if (pull) await reroll.click();
       const art = await image.evaluate(async (element) => {
         await element.decode();
@@ -264,7 +269,7 @@ test('each trial theme reveals six full-width square illustrations before repeat
       expect(art.fit).toBe('contain');
       seen.push(art.path);
     }
-    expect(new Set(seen).size).toBe(6);
+    expect(new Set(seen).size).toBe(7);
     await reroll.click();
     expect(await image.getAttribute('src')).not.toContain(seen.at(-1));
     colors.add(await page.locator('.box-card').evaluate((element) => getComputedStyle(element).backgroundColor));
