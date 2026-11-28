@@ -9,5 +9,5 @@ export const cardDesigns = {
 };
 
 export function cardArt(themeId) {
-  return new URL(`./assets/cards/${themeId}.webp?v=full-card`, import.meta.url).href;
+  return new URL(`./assets/card-illustrations/${themeId}.webp`, import.meta.url).href;
 }

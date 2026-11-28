@@ -32,7 +32,7 @@ npm test
 
 - `public/content.js` 有七套主題，各有 32 張卡，合計 224 張。每行為 `標題|內文`，主題內依檔案開頭的類別順序排列。站點以主題代碼加行序識別本機存檔。更新已發布的內容時應維持既有主題代碼與卡片位置。
 - `public/calendar.js` 管理台灣日期、解鎖、抽卡與儲存。站點不使用後端、API、帳號或雲端資料庫。
-- `public/assets/` 包含本機 WebP 節慶插畫與紙張紋理。主視覺與 `assets/cards/` 的七套卡面為本專案製作的生成插畫。`public/card-design.js` 管理卡面資源及配色，`public/card-type.js` 為頁面和 PNG 處理繁體中文禁則換行。
+- `public/assets/` 包含本機 WebP 節慶插畫與紙張紋理。主視覺與 `assets/card-illustrations/` 的七套卡面為本專案製作的生成插畫。`public/theme-art.js` 管理卡面資源及配色，`public/card-type.js` 為頁面和 PNG 處理繁體中文禁則換行。
 - **Vercel** 匯入專案並使用儲存庫內的 `vercel.json`。專案根目錄為儲存庫根目錄，無建置步驟，輸出 `public/`。連接完成後可為功能分支建立 Preview Deployment。
 - **GitHub Pages** 在 GitHub 的 Settings → Pages 將來源設為 GitHub Actions。將經審閱的版本合併至 `main` 後，從 Actions 開啟 **Publish static site to GitHub Pages**，點 **Run workflow** 並選 `main`。流程先封裝 `public/`，再由獨立工作等待 60 秒後部署。成功後，以工作流程顯示的網址為準。發布時若回報找不到 `github-pages` 上傳檔，從工作流程頁開啟一筆新的 **Run workflow**，避免同一筆執行重跑全部工作時出現同名上傳檔。
 

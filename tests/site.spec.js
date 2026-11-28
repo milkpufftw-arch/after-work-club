@@ -188,7 +188,7 @@ test('each trial theme displays its full square artwork and framed palette', asy
   const colors = new Set();
   for (const theme of ['survival', 'office', 'dispatch', 'eve', 'christmas', 'milestone', 'finale']) {
     await page.getByLabel('試玩主題').selectOption(theme);
-    await expect(image).toHaveAttribute('src', new RegExp(`/assets/cards/${theme}\\.webp\\?v=full-card$`));
+    await expect(image).toHaveAttribute('src', new RegExp(`/assets/card-illustrations/${theme}\\.webp$`));
     const art = await image.evaluate(async (element) => {
       await element.decode();
       const { width, height } = element.getBoundingClientRect();
@@ -252,4 +252,39 @@ test('all card copy wraps at 320px without stranded punctuation', async ({ page 
     return failures;
   });
   expect(result).toEqual([]);
+});
+
+test('trial bypasses old cached script, stylesheet, and card image paths', async ({ page }) => {
+  const oldFiles = new Set(['/app.js', '/styles.css', '/export.js', '/card-design.js']);
+  const obsoleteRequests = [];
+  await page.route((url) => oldFiles.has(url.pathname) || url.pathname.startsWith('/assets/cards/'), async (route) => {
+    const { pathname } = new URL(route.request().url());
+    obsoleteRequests.push(pathname);
+    if (pathname.endsWith('.css')) {
+      await route.fulfill({ contentType: 'text/css', body: '.box-art { background: url(/assets/winter-fox.webp); }' });
+    } else if (pathname.endsWith('.js')) {
+      await route.fulfill({ contentType: 'application/javascript', body: '// Previously cached script' });
+    } else {
+      await route.fulfill({ path: 'public/assets/winter-fox.webp' });
+    }
+  });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await visit(page, date(1));
+  await page.getByRole('button', { name: '試玩盲盒' }).click();
+  const image = page.locator('#box-art');
+  const pictures = [];
+  for (const theme of ['milestone', 'office']) {
+    await page.getByLabel('試玩主題').selectOption(theme);
+    pictures.push(await image.evaluate(async (art) => {
+      await art.decode();
+      return new URL(art.currentSrc).pathname;
+    }));
+  }
+  expect(pictures).toEqual([
+    '/assets/card-illustrations/milestone.webp',
+    '/assets/card-illustrations/office.webp',
+  ]);
+  await expect(page.locator('.box-art')).toHaveCSS('background-image', 'none');
+  expect(obsoleteRequests).toEqual([]);
 });
