@@ -112,20 +112,57 @@ test('PNG download has valid dimensions and native share receives the card', asy
   const png = await fs.readFile(await download.path());
   expect(download.suggestedFilename()).toBe('after-work-club-2026-12-25.png');
   expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1200]);
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1600]);
   expect(png.length).toBeGreaterThan(45_000);
   const { source, url, bounds } = await page.evaluate(() => window.cardArtDraw);
   expect(url).toContain('/assets/card-illustrations/christmas-achievement.webp');
   await expect(page.locator('#box-art')).toHaveAttribute('src', url);
   expect(source[0]).toBe(source[1]);
-  expect(bounds).toHaveLength(4);
-  expect(bounds[2]).toBe(bounds[3]);
+  expect(bounds).toEqual([68, 68, 944, 944]);
   await page.getByRole('button', { name: '分享文字' }).click();
   const title = await shownCard(page).innerText();
   await expect.poll(() => page.evaluate(() => window.sharedCard?.text)).toContain(title);
   const text = await page.evaluate(() => window.sharedCard.text);
   expect(text).toMatch(/聖誕節限定/);
   expect(text).toMatch(/2026 年 12 月 25 日/);
+});
+
+test('trial uses matching character art and keeps the trial label off shared cards', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => window.artworkRoll ?? .69;
+    window.pngText = [];
+    const fillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      window.pngText.push(text);
+      return fillText.call(this, text, ...args);
+    };
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: async ({ text }) => { window.sharedTrial = text; } });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await visit(page, date(1));
+  await page.getByRole('button', { name: '試玩盲盒' }).click();
+  await page.getByLabel('試玩主題').selectOption('finale');
+  await expect(shownCard(page)).toHaveText('倒數松鼠');
+  await expect(page.locator('#box-meta')).toHaveText('年度通關限定 / 可愛守護獸');
+  await expect(page.locator('#box-art')).toHaveAttribute('src', /finale-countdown-squirrel\.webp$/);
+
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: '下載卡片圖片' }).click();
+  expect((await pending).suggestedFilename()).toBe('after-work-club-trial.png');
+  const text = await page.evaluate(() => window.pngText);
+  expect(text).toContain('年度通關限定  /  可愛守護獸');
+  expect(text.join(' ')).not.toContain('試玩模式');
+
+  await page.getByRole('button', { name: '分享文字' }).click();
+  const shared = await page.evaluate(() => window.sharedTrial);
+  expect(shared).toContain('倒數松鼠');
+  expect(shared).not.toContain('試玩模式');
+
+  await page.evaluate(() => { window.artworkRoll = .67; });
+  await page.getByLabel('試玩主題').selectOption('christmas');
+  await expect(shownCard(page)).toHaveText('餅乾國王北極熊');
+  await expect(page.locator('#box-art')).toHaveAttribute('src', /christmas-cookie-bear\.webp$/);
 });
 
 test('clipboard fallback and manual copy both expose the full share text', async ({ page }) => {
@@ -200,7 +237,7 @@ test('site assets and share link work below a GitHub Pages-style path', async ({
   await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
 });
 
-test('each trial theme reveals five distinct full square illustrations before repeating', async ({ page }) => {
+test('each trial theme reveals seven full-width square illustrations before repeating', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
@@ -210,7 +247,7 @@ test('each trial theme reveals five distinct full square illustrations before re
   for (const theme of ['survival', 'office', 'dispatch', 'eve', 'christmas', 'milestone', 'finale']) {
     if (theme !== 'survival') await page.getByLabel('試玩主題').selectOption(theme);
     const seen = [];
-    for (let pull = 0; pull < 5; pull++) {
+    for (let pull = 0; pull < 7; pull++) {
       if (pull) await reroll.click();
       const art = await image.evaluate(async (element) => {
         await element.decode();
@@ -220,17 +257,19 @@ test('each trial theme reveals five distinct full square illustrations before re
           naturalWidth: element.naturalWidth,
           naturalHeight: element.naturalHeight,
           difference: Math.abs(width - height),
+          horizontalSpace: Math.abs(element.parentElement.getBoundingClientRect().width - width),
           fit: getComputedStyle(element).objectFit,
         };
       });
-      expect(art.path).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)?\\.webp$`));
+      expect(art.path).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)*\\.webp$`));
       expect(art.naturalWidth).toBeGreaterThan(400);
       expect(art.naturalWidth).toBe(art.naturalHeight);
       expect(art.difference).toBeLessThan(1);
+      expect(art.horizontalSpace).toBeLessThan(1);
       expect(art.fit).toBe('contain');
       seen.push(art.path);
     }
-    expect(new Set(seen).size).toBe(5);
+    expect(new Set(seen).size).toBe(7);
     await reroll.click();
     expect(await image.getAttribute('src')).not.toContain(seen.at(-1));
     colors.add(await page.locator('.box-card').evaluate((element) => getComputedStyle(element).backgroundColor));
@@ -239,7 +278,7 @@ test('each trial theme reveals five distinct full square illustrations before re
 });
 
 test('all card copy wraps at 320px without stranded punctuation', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 780 });
+  await page.setViewportSize({ width: 320, height: 625 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
@@ -282,12 +321,20 @@ test('all card copy wraps at 320px without stranded punctuation', async ({ page 
     return failures;
   });
   expect(result).toEqual([]);
+  const artGap = await page.locator('#box-art').evaluate((image) => {
+    return image.parentElement.clientWidth - image.clientWidth;
+  });
+  expect(artGap).toBe(0);
+  const download = page.getByRole('button', { name: '下載卡片圖片' });
+  await download.scrollIntoViewIfNeeded();
+  await expect(download).toBeInViewport();
 });
 
 test('trial bypasses old cached script, stylesheet, and card image paths', async ({ page }) => {
   const oldFiles = new Set([
     '/app.js', '/styles.css', '/export.js', '/card-design.js', '/calendar.js', '/content.js',
     '/site.js', '/site.css', '/theme-art.js', '/card-export.js',
+    '/site-v2.js', '/site-v2.css', '/card-export-v2.js',
   ]);
   const obsoleteRequests = [];
   await page.route((url) => oldFiles.has(url.pathname) || url.pathname.startsWith('/assets/cards/'), async (route) => {
@@ -314,8 +361,8 @@ test('trial bypasses old cached script, stylesheet, and card image paths', async
       return new URL(art.currentSrc).pathname;
     }));
   }
-  expect(pictures[0]).toMatch(/\/card-illustrations\/milestone(?:-[a-z]+)?\.webp$/);
-  expect(pictures[1]).toMatch(/\/card-illustrations\/office(?:-[a-z]+)?\.webp$/);
+  expect(pictures[0]).toMatch(/\/card-illustrations\/milestone(?:-[a-z]+)*\.webp$/);
+  expect(pictures[1]).toMatch(/\/card-illustrations\/office(?:-[a-z]+)*\.webp$/);
   await expect(page.locator('.box-art')).toHaveCSS('background-image', 'none');
   expect(obsoleteRequests).toEqual([]);
 });
@@ -324,8 +371,8 @@ test('a cached page still opens trial cards and its old illustration URLs load',
   await page.route('http://127.0.0.1:*/', async (route) => {
     const latest = await route.fetch();
     const cachedHtml = (await latest.text())
-      .replace('href="./site-v2.css"', 'href="./styles.css?v=full-card"')
-      .replace('src="./site-v2.js"', 'src="./app.js?v=full-card"')
+      .replace('href="./site-v3.css"', 'href="./styles.css?v=full-card"')
+      .replace('src="./site-v3.js"', 'src="./app.js?v=full-card"')
       .replace(/<p id="box-note"[^>]*>.*?<\/p>/, '');
     await route.fulfill({ response: latest, body: cachedHtml });
   });
@@ -344,7 +391,7 @@ test('a cached page still opens trial cards and its old illustration URLs load',
       await legacy.decode();
       return { source: art.currentSrc, original: [legacy.naturalWidth, legacy.naturalHeight] };
     }, theme);
-    expect(artwork.source).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)?\\.webp$`));
+    expect(artwork.source).toMatch(new RegExp(`/assets/card-illustrations/${theme}(?:-[a-z]+)*\\.webp$`));
     expect(artwork.original[0]).toBeGreaterThan(400);
     expect(artwork.original[0]).toBe(artwork.original[1]);
   }
