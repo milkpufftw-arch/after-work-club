@@ -94,7 +94,7 @@ test('finished event retains all days and three special holiday effects', async 
 
 test('PNG download has valid dimensions and native share receives the card', async ({ page }) => {
   await page.addInitScript(() => {
-    Math.random = () => .24;
+    Math.random = () => .76;
     const drawImage = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function (image, ...bounds) {
       window.cardArtDraw = { source: [image.naturalWidth, image.naturalHeight], url: image.src, bounds };
@@ -110,12 +110,13 @@ test('PNG download has valid dimensions and native share receives the card', asy
   await page.getByRole('button', { name: '下載卡片圖片' }).click();
   const download = await pendingDownload;
   const png = await fs.readFile(await download.path());
+  await expect(shownCard(page)).toHaveText('薑餅貓咪');
   expect(download.suggestedFilename()).toBe('after-work-club-2026-12-25.png');
   expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1600]);
   expect(png.length).toBeGreaterThan(45_000);
   const { source, url, bounds } = await page.evaluate(() => window.cardArtDraw);
-  expect(url).toContain('/assets/card-illustrations/christmas-achievement.webp');
+  expect(url).toContain('/assets/card-illustrations/christmas-gingerbread-cat.webp');
   await expect(page.locator('#box-art')).toHaveAttribute('src', url);
   expect(source[0]).toBe(source[1]);
   expect(bounds).toEqual([68, 68, 944, 944]);
@@ -237,7 +238,7 @@ test('site assets and share link work below a GitHub Pages-style path', async ({
   await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
 });
 
-test('each trial theme reveals seven full-width square illustrations before repeating', async ({ page }) => {
+test('each trial theme reveals eight full-width square illustrations before repeating', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
@@ -247,7 +248,7 @@ test('each trial theme reveals seven full-width square illustrations before repe
   for (const theme of ['survival', 'office', 'dispatch', 'eve', 'christmas', 'milestone', 'finale']) {
     if (theme !== 'survival') await page.getByLabel('試玩主題').selectOption(theme);
     const seen = [];
-    for (let pull = 0; pull < 7; pull++) {
+    for (let pull = 0; pull < 8; pull++) {
       if (pull) await reroll.click();
       const art = await image.evaluate(async (element) => {
         await element.decode();
@@ -269,7 +270,7 @@ test('each trial theme reveals seven full-width square illustrations before repe
       expect(art.fit).toBe('contain');
       seen.push(art.path);
     }
-    expect(new Set(seen).size).toBe(7);
+    expect(new Set(seen).size).toBe(8);
     await reroll.click();
     expect(await image.getAttribute('src')).not.toContain(seen.at(-1));
     colors.add(await page.locator('.box-card').evaluate((element) => getComputedStyle(element).backgroundColor));
@@ -334,7 +335,7 @@ test('trial bypasses old cached script, stylesheet, and card image paths', async
   const oldFiles = new Set([
     '/app.js', '/styles.css', '/export.js', '/card-design.js', '/calendar.js', '/content.js',
     '/site.js', '/site.css', '/theme-art.js', '/card-export.js',
-    '/site-v2.js', '/site-v2.css', '/card-export-v2.js',
+    '/site-v2.js', '/site-v2.css', '/card-export-v2.js', '/site-v3.js', '/card-export-v3.js',
   ]);
   const obsoleteRequests = [];
   await page.route((url) => oldFiles.has(url.pathname) || url.pathname.startsWith('/assets/cards/'), async (route) => {
@@ -372,7 +373,7 @@ test('a cached page still opens trial cards and its old illustration URLs load',
     const latest = await route.fetch();
     const cachedHtml = (await latest.text())
       .replace('href="./site-v3.css"', 'href="./styles.css?v=full-card"')
-      .replace('src="./site-v3.js"', 'src="./app.js?v=full-card"')
+      .replace('src="./site-v4.js"', 'src="./app.js?v=full-card"')
       .replace(/<p id="box-note"[^>]*>.*?<\/p>/, '');
     await route.fulfill({ response: latest, body: cachedHtml });
   });

@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dateKey, daysUntilStart, openCard, phaseFor, randomCard, statusFor, taipeiDate, themeFor } from '../public/advent-calendar.js';
 import { themes } from '../public/card-content.js';
-import { cardArt, trialDraw } from '../public/theme-art-v3.js';
+import { cardArt, trialDraw } from '../public/theme-art-v4.js';
 
 function memoryStorage() {
   const values = new Map();
@@ -80,22 +80,22 @@ test('each published legacy artwork URL keeps the complete illustration', () => 
   }
 });
 
-test('card illustrations match the card category and trial cycles through all seven', () => {
+test('card illustrations match the card category and trial cycles through all eight', () => {
   for (const theme of themes) {
     const paths = new Set(theme.cards.map((card) => cardArt(theme.id, card.type, card.id)));
-    assert.equal(paths.size, 7, theme.id);
+    assert.equal(paths.size, 8, theme.id);
     assert.ok(paths.has(cardArt(theme.id)));
     for (const path of paths) assert.ok(readFileSync(new URL(path)).length > 0, path);
 
     let history;
     const drawn = [];
-    for (let pull = 0; pull < 14; pull++) {
+    for (let pull = 0; pull < 16; pull++) {
       const next = trialDraw(theme, history, () => 0);
       history = next.history;
       drawn.push(cardArt(theme.id, next.card.type, next.card.id));
     }
-    assert.equal(new Set(drawn.slice(0, 7)).size, 7);
-    assert.equal(new Set(drawn.slice(7)).size, 7);
-    assert.notEqual(drawn[6], drawn[7]);
+    assert.equal(new Set(drawn.slice(0, 8)).size, 8);
+    assert.equal(new Set(drawn.slice(8)).size, 8);
+    assert.notEqual(drawn[7], drawn[8]);
   }
 });
