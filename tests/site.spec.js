@@ -77,6 +77,11 @@ test('finished event retains all days and three special holiday effects', async 
 
 test('PNG download has valid dimensions and native share receives the card', async ({ page }) => {
   await page.addInitScript(() => {
+    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (image, ...bounds) {
+      window.cardArtDraw = { source: [image.naturalWidth, image.naturalHeight], bounds };
+      return drawImage.call(this, image, ...bounds);
+    };
     Object.defineProperty(navigator, 'canShare', { value: () => true });
     Object.defineProperty(navigator, 'share', { value: async (data) => { window.sharedCard = data; } });
   });
@@ -91,6 +96,10 @@ test('PNG download has valid dimensions and native share receives the card', asy
   expect(png.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
   expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1200]);
   expect(png.length).toBeGreaterThan(45_000);
+  const { source, bounds } = await page.evaluate(() => window.cardArtDraw);
+  expect(source[0]).toBe(source[1]);
+  expect(bounds).toHaveLength(4);
+  expect(bounds[2]).toBe(bounds[3]);
   await page.getByRole('button', { name: '分享文字' }).click();
   const title = await shownCard(page).innerText();
   await expect.poll(() => page.evaluate(() => window.sharedCard?.text)).toContain(title);
@@ -171,7 +180,7 @@ test('site assets and share link work below a GitHub Pages-style path', async ({
   await expect.poll(() => page.evaluate(() => window.sharedText)).toContain('/after-work-club/');
 });
 
-test('each theme has its own decoded artwork and framed palette', async ({ page }) => {
+test('each trial theme displays its full square artwork and framed palette', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, date(1));
   await page.getByRole('button', { name: '試玩盲盒' }).click();
@@ -179,11 +188,21 @@ test('each theme has its own decoded artwork and framed palette', async ({ page 
   const colors = new Set();
   for (const theme of ['survival', 'office', 'dispatch', 'eve', 'christmas', 'milestone', 'finale']) {
     await page.getByLabel('試玩主題').selectOption(theme);
-    await expect(image).toHaveAttribute('src', new RegExp(`/assets/cards/${theme}\\.webp$`));
-    expect(await image.evaluate(async (element) => {
+    await expect(image).toHaveAttribute('src', new RegExp(`/assets/cards/${theme}\\.webp\\?v=full-card$`));
+    const art = await image.evaluate(async (element) => {
       await element.decode();
-      return element.naturalWidth;
-    })).toBeGreaterThan(0);
+      const { width, height } = element.getBoundingClientRect();
+      return {
+        naturalWidth: element.naturalWidth,
+        naturalHeight: element.naturalHeight,
+        difference: Math.abs(width - height),
+        fit: getComputedStyle(element).objectFit,
+      };
+    });
+    expect(art.naturalWidth).toBeGreaterThan(400);
+    expect(art.naturalWidth).toBe(art.naturalHeight);
+    expect(art.difference).toBeLessThan(1);
+    expect(art.fit).toBe('contain');
     colors.add(await page.locator('.box-card').evaluate((element) => getComputedStyle(element).backgroundColor));
   }
   expect(colors.size).toBe(7);

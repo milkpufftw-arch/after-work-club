@@ -1,5 +1,5 @@
 import { themeFor } from './calendar.js';
-import { cardArt, cardDesigns } from './card-design.js';
+import { cardArt, cardDesigns } from './card-design.js?v=full-card';
 import { wrapCardText } from './card-type.js';
 
 const serif = '"Noto Serif TC", "Noto Serif CJK TC", "Songti TC", "PMingLiU", serif';
@@ -38,7 +38,11 @@ function paintCard(context, image, box, theme) {
   context.strokeStyle = trim;
   context.lineWidth = 2;
   context.strokeRect(53, 53, 974, 1094);
-  context.drawImage(image, 68, 68, 944, 531);
+  const artSize = 531;
+  const artLeft = (1080 - artSize) / 2;
+  context.fillStyle = ink;
+  context.fillRect(68, 68, 944, artSize);
+  context.drawImage(image, artLeft, 68, artSize, artSize);
 
   context.fillStyle = ink;
   context.textAlign = 'center';
